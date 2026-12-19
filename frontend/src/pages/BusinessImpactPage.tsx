@@ -17,7 +17,7 @@ export const BusinessImpactPage: React.FC = () => {
   const [costPerInvestigation, setCostPerInvestigation] = useState<number>(350);
   const [lossRecoveryRate, setLossRecoveryRate] = useState<number>(85);
   const [unmitigatedMultiplier, setUnmitigatedMultiplier] = useState<number>(1.2);
-  const [riskThreshold, setRiskThreshold] = useState<number>(65);
+  const [riskThreshold, setRiskThreshold] = useState<number>(60);
   const [selectedModel, setSelectedModel] = useState<string>('ensemble');
 
   const [simData, setSimData] = useState<BusinessImpactSimResponse | null>(null);
@@ -233,14 +233,14 @@ export const BusinessImpactPage: React.FC = () => {
               <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#2A2622' : '#A99B89'} opacity={0.25} />
               <XAxis
                 dataKey="threshold"
-                tick={{ fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }}
-                label={{ value: 'Risk Score Threshold', position: 'insideBottom', offset: -10, fontSize: 11, fill: theme === 'dark' ? '#A6998A' : '#706456' }}
+                tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }}
+                label={{ value: 'Risk Score Threshold', position: 'insideBottom', offset: -10, fontSize: 11, fill: theme === 'dark' ? '#93a9c4' : '#536885' }}
               />
-              <YAxis yAxisId="left" tick={{ fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }} />
+              <YAxis yAxisId="left" tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: theme === 'dark' ? '#181614' : '#FFF9F0',
+                  backgroundColor: theme === 'dark' ? '#181614' : '#ffffff',
                   borderColor: theme === 'dark' ? '#38322B' : '#A99B89',
                   color: theme === 'dark' ? '#F7F2EB' : '#171512',
                   borderRadius: '8px',
@@ -249,9 +249,9 @@ export const BusinessImpactPage: React.FC = () => {
                 }}
               />
               <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px' }} />
-              <Line yAxisId="left" type="monotone" dataKey="recall" name="Recall (%)" stroke="#88A882" strokeWidth={2.5} dot={false} />
+              <Line yAxisId="left" type="monotone" dataKey="recall" name="Recall (%)" stroke="#26d9af" strokeWidth={2.5} dot={false} />
               <Line yAxisId="left" type="monotone" dataKey="precision" name="Precision (%)" stroke={theme === 'dark' ? '#E3D9CC' : '#292520'} strokeWidth={2} dot={false} />
-              <Line yAxisId="right" type="monotone" dataKey="alert_volume" name="Alert Workload (Count)" stroke="#E07A3E" strokeWidth={2} dot={false} strokeDasharray="3 3" />
+              <Line yAxisId="right" type="monotone" dataKey="alert_volume" name="Alert Workload (Count)" stroke="#38d8ec" strokeWidth={2} dot={false} strokeDasharray="3 3" />
             </LineChart>
           </ResponsiveContainer>
         </div>

@@ -69,10 +69,10 @@ export const SQLInsightsPage: React.FC = () => {
             DATA ENGINEERING & ANALYTICS
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Production SQL Query Studio
+            SQL insights
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            20+ live analytical queries executed directly against the active database schema with latency benchmarks.
+            Explore the 26 approved queries. Only your own review history is included.
           </p>
         </div>
 
@@ -166,7 +166,7 @@ export const SQLInsightsPage: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-dark text-white font-semibold text-xs transition-all shadow-soft disabled:opacity-50"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{executing ? 'Executing...' : 'Run Query Live'}</span>
+                    <span>{executing ? 'Executing...' : 'Run query'}</span>
                   </button>
                 </div>
               </div>
@@ -211,7 +211,7 @@ export const SQLInsightsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-taupe/20 overflow-hidden shadow-soft">
+                  <Plot result={result}/><div className="rounded-xl border border-taupe/20 overflow-hidden shadow-soft">
                     <div className="overflow-x-auto max-h-80">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead className="bg-surface-subtle sticky top-0 border-b border-taupe/20 font-mono text-[11px] text-taupe uppercase">
@@ -246,3 +246,12 @@ export const SQLInsightsPage: React.FC = () => {
     </div>
   );
 };
+
+function Plot({result:r}:{result:SQLQueryResult}){
+const keys=r.columns.filter(k=>typeof r.rows[0]?.[k]==='number')
+const [field,pick]=useState('')
+const k=keys.includes(field)?field:keys[0]
+if(!k)return <p>No numeric rows in this result.</p>
+const max=Math.max(1,...r.rows.map(row=>Math.abs(row[k])))
+return <div className="plot"><select aria-label="Chart field" value={k} onChange={e=>pick(e.target.value)}>{keys.map(a=><option key={a}>{a}</option>)}</select>{r.rows.map((v,i)=><div key={i}><span>{String(v[r.columns[0]])}</span><meter min={0} max={max} value={Math.abs(v[k])}/><b>{v[k]}</b></div>)}</div>
+}

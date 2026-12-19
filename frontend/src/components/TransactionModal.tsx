@@ -14,7 +14,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onClose,
   onUpdate,
 }) => {
-  if (!transaction) return null;
+  return transaction?<InvestigationPanel key={transaction.id} transaction={transaction} onClose={onClose} onUpdate={onUpdate}/>:null
+}
+function InvestigationPanel({transaction,onClose,onUpdate}:TransactionModalProps & {transaction:Transaction}){
+  useEffect(()=>{function close(e:KeyboardEvent){if(e.key==="Escape")onClose()}
+    document.addEventListener('keydown',close)
+    return ()=>document.removeEventListener('keydown',close)},[onClose])
+
 
   const currentStatus = transaction.investigation?.review_status || 'New';
   const [reviewStatus, setReviewStatus] = useState<string>(currentStatus);
@@ -55,7 +61,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       const updated = await api.updateInvestigation(transaction.id, {
         review_status: reviewStatus,
         analyst_notes: notes,
-        analyst_id: 'analyst_vikram',
+
       });
       onUpdate(updated);
       setSaveSuccess(true);
@@ -97,10 +103,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 {riskLevel} RISK ({riskScore.toFixed(1)}/100)
               </span>
             </div>
-            <h3 className="text-xl font-bold text-text-main">Transaction Investigation Dossier</h3>
+            <h3 className="text-xl font-bold text-text-main">Transaction details</h3>
           </div>
           <button
-            onClick={onClose}
+            aria-label="Close transaction" onClick={onClose}
             className="p-2 rounded-lg hover:bg-surface-subtle text-taupe hover:text-text-main transition-colors"
           >
             <X className="w-5 h-5" />
@@ -310,7 +316,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <label className="text-xs font-medium text-charcoal block mb-1">
                 Investigation Status:
               </label>
-              <select
+              <select aria-label="Review status"
                 value={reviewStatus}
                 onChange={(e) => setReviewStatus(e.target.value)}
                 className="w-full text-xs sm:text-sm p-2.5 rounded-lg bg-surface-subtle border border-taupe/30 text-text-main focus:outline-none focus:border-accent"
@@ -327,7 +333,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <label className="text-xs font-medium text-charcoal block mb-1">
                 Analyst Notes / Rationale:
               </label>
-              <textarea
+              <textarea maxLength={2000} aria-label="Analyst notes"
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -339,7 +345,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <div className="flex items-center justify-between pt-2">
               {saveSuccess && (
                 <span className="text-xs text-sage font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Changes saved to PostgreSQL
+                  <CheckCircle2 className="w-4 h-4" /> Review saved
                 </span>
               )}
               {!saveSuccess && <span />}

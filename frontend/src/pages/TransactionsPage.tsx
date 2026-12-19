@@ -56,8 +56,7 @@ export const TransactionsPage: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    fetchTransactions();
+    if(page===1) fetchTransactions(); else setPage(1);
   };
 
   const handleSort = (column: string) => {
@@ -71,6 +70,7 @@ export const TransactionsPage: React.FC = () => {
   };
 
   const handleModalUpdate = (updatedInv: Investigation) => {
+    fetchTransactions();
     if (selectedTxn) {
       const updated = { ...selectedTxn, investigation: updatedInv };
       setSelectedTxn(updated);
@@ -200,7 +200,7 @@ export const TransactionsPage: React.FC = () => {
             <option value="New">New</option>
             <option value="Under Review">Under Review</option>
             <option value="Reviewed">Reviewed</option>
-            <option value="Escalated">Escalated</option>
+            <option value="Escalated">Escalated</option><option value="Closed">Closed</option>
           </select>
 
           {(search || category !== 'all' || riskLevel !== 'all' || reviewStatus !== 'all') && (

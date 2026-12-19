@@ -425,11 +425,11 @@ export const DetectionLabPage: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={results.score_distribution} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#2A2622' : '#A99B89'} opacity={0.25} />
-                <XAxis dataKey="bin_range" tick={{ fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }} label={{ value: 'Risk Score Bin', position: 'insideBottom', offset: -5, fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }} />
-                <YAxis tick={{ fontSize: 10, fill: theme === 'dark' ? '#A6998A' : '#706456' }} />
+                <XAxis dataKey="bin_range" tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} label={{ value: 'Risk Score Bin', position: 'insideBottom', offset: -5, fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
+                <YAxis tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#181614' : '#FFF9F0',
+                    backgroundColor: theme === 'dark' ? '#181614' : '#ffffff',
                     borderColor: theme === 'dark' ? '#38322B' : '#A99B89',
                     color: theme === 'dark' ? '#F7F2EB' : '#171512',
                     borderRadius: '8px',
@@ -438,7 +438,7 @@ export const DetectionLabPage: React.FC = () => {
                   }}
                 />
                 <Bar dataKey="count" name="Total Evaluated" fill={theme === 'dark' ? '#E3D9CC' : '#292520'} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="fraud_simulated_count" name="Simulated Fraud Ground Truth" fill="#E55B49" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="fraud_simulated_count" name="Simulated Fraud Ground Truth" fill="#ff6276" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -479,7 +479,7 @@ export const DetectionLabPage: React.FC = () => {
       {/* 3 Policy Comparison Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {governanceData?.policies.map((p) => {
-          const isOptimal = p.policy_name.includes('Balanced') || p.policy_key === 'balanced';
+          const isOptimal = p.policy_name===governanceData.optimal_policy;
           return (
             <div
               key={p.policy_key}
@@ -594,7 +594,7 @@ export const DetectionLabPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-taupe/15 text-charcoal">
               {governanceData?.policies.map((p) => {
-                const isOptimal = p.policy_name.includes('Balanced') || p.policy_key === 'balanced';
+                const isOptimal = p.policy_name===governanceData.optimal_policy;
                 return (
                   <tr
                     key={p.policy_key}

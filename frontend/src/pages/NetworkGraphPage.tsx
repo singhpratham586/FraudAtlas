@@ -44,7 +44,7 @@ export const NetworkGraphPage: React.FC = () => {
       setData(res);
       // Auto-select first mule node if available
       const mule = res.nodes.find((n) => n.is_mule_suspect);
-      if (mule && !selectedNode) setSelectedNode(mule);
+      setSelectedNode(mule||res.nodes[0]||null);setSelectedEdge(null);
     } catch (err: any) {
       setError(err.message || 'Failed to construct transaction network.');
     } finally {
@@ -339,7 +339,7 @@ export const NetworkGraphPage: React.FC = () => {
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#C96B35" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#00768a" />
                 </marker>
                 <marker
                   id="arrow-normal"
@@ -368,7 +368,7 @@ export const NetworkGraphPage: React.FC = () => {
 
                 const isCritical = edge.risk_level === 'CRITICAL';
                 const isHigh = edge.risk_level === 'HIGH';
-                const strokeColor = isCritical ? '#B84A3B' : isHigh ? '#C96B35' : '#A99B89';
+                const strokeColor = isCritical ? '#B84A3B' : isHigh ? '#00768a' : '#A99B89';
                 const strokeWidth = Math.max(1.2, Math.min(4.5, (edge.amount / 20000) * 3));
                 const marker = isCritical ? 'url(#arrow-critical)' : isHigh ? 'url(#arrow-high)' : 'url(#arrow-normal)';
                 const isSelected = selectedEdge?.id === edge.id;
@@ -400,7 +400,7 @@ export const NetworkGraphPage: React.FC = () => {
                 const isSelected = selectedNode?.id === node.id;
                 const radius = isMule ? 16 : isSender ? 12 : 14;
 
-                let fillColor = isSender ? '#C96B35' : '#292520';
+                let fillColor = isSender ? '#00768a' : '#292520';
                 if (isMule) fillColor = '#B84A3B';
 
                 return (
@@ -431,7 +431,7 @@ export const NetworkGraphPage: React.FC = () => {
                       <circle
                         r={radius + 4}
                         fill="none"
-                        stroke="#C96B35"
+                        stroke="#00768a"
                         strokeWidth="2.5"
                       />
                     )}
@@ -440,7 +440,7 @@ export const NetworkGraphPage: React.FC = () => {
                     <circle
                       r={radius}
                       fill={fillColor}
-                      stroke="#FFF9F0"
+                      stroke="#ffffff"
                       strokeWidth="2"
                       className="shadow-soft"
                     />
@@ -450,7 +450,7 @@ export const NetworkGraphPage: React.FC = () => {
                       y={radius + 12}
                       textAnchor="middle"
                       className="text-[9px] font-mono fill-current font-medium pointer-events-none select-none"
-                      fill={isSelected ? '#C96B35' : '#706456'}
+                      fill={isSelected ? '#00768a' : '#536885'}
                     >
                       {node.label.length > 12 ? node.label.slice(0, 10) + '...' : node.label}
                     </text>

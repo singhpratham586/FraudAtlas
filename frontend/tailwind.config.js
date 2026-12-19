@@ -18,11 +18,11 @@ export default {
         charcoal: 'rgb(var(--color-charcoal-rgb) / <alpha-value>)',
         taupe: 'rgb(var(--color-taupe-rgb) / <alpha-value>)',
         sage: 'rgb(var(--color-sage-rgb) / <alpha-value>)',
-        alert: 'rgb(var(--color-alert-rgb) / <alpha-value>)',
+        'alert-red':'rgb(var(--color-alert-rgb) / <alpha-value>)',alert: 'rgb(var(--color-alert-rgb) / <alpha-value>)',
       },
       fontFamily: {
-        sans: ['Inter', 'Manrope', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+        sans: ['Inter Variable', 'Manrope Variable', 'system-ui', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'Consolas', 'monospace'],
       },
       boxShadow: {
         'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.05)',

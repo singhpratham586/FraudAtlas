@@ -29,14 +29,14 @@ export const AlertCenterPage: React.FC = () => {
     try {
       const res = await api.getTransactions({
         page,
-        pageSize: 25,
+        pageSize: 25,alertsOnly:true,
         riskLevel: riskTier === 'all' ? undefined : riskTier,
         reviewStatus: reviewStatus === 'all' ? undefined : reviewStatus,
         search: search.trim() || undefined,
         sortBy: 'ensemble_risk_score',
         sortOrder: 'desc',
       });
-      // Filter for alerts (score >= 40 or High/Critical)
+
       setTransactions(res.transactions);
       setTotalAlerts(res.total);
     } catch (err: any) {
@@ -51,6 +51,7 @@ export const AlertCenterPage: React.FC = () => {
   }, [page, riskTier, reviewStatus, search]);
 
   const handleUpdate = (updated: Investigation) => {
+    fetchAlerts();
     setTransactions((prev) =>
       prev.map((t) => (t.id === updated.transaction_id ? { ...t, investigation: updated } : t))
     );
@@ -69,10 +70,10 @@ export const AlertCenterPage: React.FC = () => {
             OPERATIONAL ALERT CENTER
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Active Anomaly Triage & SLA Queue
+            Alert centre
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Prioritized alert triage desk for human investigator review, multi-model consensus, and audit trails.
+            Review high and critical scores first. Your notes and decisions stay private.
           </p>
         </div>
 
@@ -106,7 +107,7 @@ export const AlertCenterPage: React.FC = () => {
               <option value="all" className="bg-surface">All Risk Alerts</option>
               <option value="CRITICAL" className="bg-surface">Critical Only</option>
               <option value="HIGH" className="bg-surface">High Only</option>
-              <option value="MEDIUM" className="bg-surface">Medium Only</option>
+
             </select>
           </div>
 
@@ -247,7 +248,7 @@ export const AlertCenterPage: React.FC = () => {
             </button>
             <button
               onClick={() => setPage((p) => p + 1)}
-              disabled={transactions.length < 25}
+              disabled={page*25>=totalAlerts}
               className="px-3 py-1 rounded-lg bg-surface border border-taupe/20 disabled:opacity-40"
             >
               Next

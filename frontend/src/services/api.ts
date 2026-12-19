@@ -7,8 +7,7 @@ import type {
   SQLQueryItem,
   SQLQueryResult,
   Investigation,
-  AuthResponse,
-  StoredCredentialRecord,
+  UserAccount,
   EvaluateSheetResponse,
   NetworkGraphResponse,
   WhatIfResponse,
@@ -22,18 +21,19 @@ const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   const response = await fetch(url, {
+    credentials:"same-origin",
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/json', 'X-FraudAtlas':'1',
       ...options?.headers,
     },
     ...options,
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API Error [${response.status}]: ${errorText || response.statusText}`);
+    if(response.status===401&&!endpoint.startsWith('/auth'))window.dispatchEvent(new Event('expired'))
+    const problem=await response.json().catch(()=>({}))
+    throw new Error(problem.detail||"Service unavailable. Please try again.")
   }
-
   return response.json();
 }
 
@@ -55,6 +55,7 @@ export const api = {
 
   // Transactions
   getTransactions: (params: {
+    alertsOnly?:boolean;
     page?: number;
     pageSize?: number;
     search?: string;
@@ -67,6 +68,7 @@ export const api = {
     sortOrder?: 'asc' | 'desc';
   }) => {
     const q = new URLSearchParams();
+    if(params.alertsOnly) q.set("alerts_only","true")
     if (params.page) q.append('page', params.page.toString());
     if (params.pageSize) q.append('page_size', params.pageSize.toString());
     if (params.search) q.append('search', params.search);
@@ -94,7 +96,7 @@ export const api = {
     payload: {
       review_status: string;
       analyst_notes?: string;
-      analyst_id?: string;
+
       escalation_reason?: string;
     }
   ) =>
@@ -135,20 +137,10 @@ export const api = {
   executeSQLQuery: (queryId: number) => fetchJson<SQLQueryResult>(`/sql-insights/${queryId}/execute`),
 
   // Authentication & Dataset Credentials
-  loginWithGmail: (email: string, password: string, fullName?: string) =>
-    fetchJson<AuthResponse>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, full_name: fullName }),
-    }),
-
-  loginWithOAuth: (provider: 'google' | 'github', email: string, fullName: string, avatarUrl?: string) =>
-    fetchJson<AuthResponse>('/auth/oauth', {
-      method: 'POST',
-      body: JSON.stringify({ provider, email, full_name: fullName, avatar_url: avatarUrl }),
-    }),
-
-  getSavedUsers: () => fetchJson<StoredCredentialRecord[]>('/auth/users'),
-
+  profile:()=>fetchJson<UserAccount>('/auth/me'),
+  signIn:(mode:"demo"|"login"|"register",data?:object)=>fetchJson<UserAccount>('/auth/'+mode,{method:"POST",body:JSON.stringify(data)}),
+  generate:(count:number,seed:number)=>fetchJson<EvaluateSheetResponse>('/datasets/regenerate?total_records='+count+'&random_seed='+seed,{method:"POST"}),
+  saved:()=>fetchJson<EvaluateSheetResponse>('/datasets/saved'),
   logout: () =>
     fetchJson<{ success: boolean; message: string }>('/auth/logout', {
       method: 'POST',
