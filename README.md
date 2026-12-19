@@ -1,298 +1,251 @@
-# UPI Fraud Intelligence — Transaction Risk Analytics Platform
+<p align="center">
+  <a href="https://fraudatlas.vercel.app"><img src="docs/images/brand.svg" alt="FraudAtlas · Intelligent Transaction Risk Analytics." width="100%"></a>
+</p>
 
-[![Python](https://img.shields.io/badge/Python-3.13-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue.svg)](https://www.postgresql.org/)
-[![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue.svg)](https://www.typescriptlang.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-R3F-orange.svg)](https://threejs.org/)
-[![Tests](https://img.shields.io/badge/Tests-12%2F12%20Passing-brightgreen.svg)]()
+<p align="center">
+  <strong><a href="https://fraudatlas.vercel.app">Launch demo ↗</a></strong>
+  &nbsp; · &nbsp; <a href="#detection-pipeline">Detection pipeline</a>
+  &nbsp; · &nbsp; <a href="#architecture">Architecture</a>
+  &nbsp; · &nbsp; <a href="https://fraudatlas.vercel.app/api/docs">API reference</a>
+  &nbsp; · &nbsp; <a href="#run-locally">Quick start</a>
+  &nbsp; · &nbsp; <a href="docs/engineering.md">Engineering review</a>
+</p>
 
-A full-stack fintech analytics and decision-support platform designed to demonstrate advanced **SQL engineering**, **Python analytics**, **statistical reasoning**, **unsupervised anomaly detection**, **business intelligence**, and **financial risk modeling** across synthetic Unified Payments Interface (UPI) transaction streams.
+**FraudAtlas** is a synthetic UPI risk analytics workspace. Follow a payment from its first anomaly signal to an analyst’s decision, then measure how a different threshold would change the review queue.
 
----
+| Synthetic payments | Flagged for review | Detection methods | SQL investigations |
+| :---: | :---: | :---: | :---: |
+| **5,000** | **287** · 5.74% | **3** + ensemble | **26** approved queries |
 
-## 1. Executive Summary & Problem Context
+[![FraudAtlas landing page with an interactive globe and the synthetic portfolio totals](docs/images/landing.jpg)](https://fraudatlas.vercel.app)
 
-Unified Payments Interface (UPI) handles billions of domestic peer-to-peer and merchant transactions each month. For fraud analysts and risk operations teams, identifying fraudulent patterns presents critical technical trade-offs:
+> **Try it without signing up.** Select **Explore dashboard** to start a guest session. This is a decision-support demonstration with no live bank connection. Use fictional records and keep financial credentials out of files and notes.
 
-1. **Volume vs. Precision:** Flagging every high amount triggers alert fatigue and excessive operational triage costs.
-2. **Behavioral Variance:** Benign users frequently purchase luxury items or travel, while sophisticated account takeovers mimic normal diurnal habits.
-3. **Decision Economics:** Risk engines must not optimize solely for abstract machine-learning metrics; they must balance averted losses against investigation workload costs.
+## Detection pipeline
 
-This platform bridges technical anomaly detection and executive decision support. It benchmarks three independent detection paradigms against an independently generated synthetic ground truth ($N = 12,423$ transactions, ₹57.8M volume), providing real-time forensic exploration, persistent case notes, and 20+ analytical SQL queries.
+[![A 2D flow from the ledger, a sheet or a scenario through feature validation, IQR, Isolation Forest and time series into the ensemble and three output paths](docs/images/pipeline.svg)](docs/images/pipeline.svg)
 
----
+A ledger payment scoring **60 or higher** enters the analyst queue. The same scoring engine evaluates uploads and what-if inputs separately. A file produces an isolated report. An experiment returns a comparison without changing the ledger.
 
-## 2. System Architecture
+<details>
+<summary><strong>Trace a payment through the source code</strong></summary>
+
+| Step | Implementation | Responsibility |
+| --- | --- | --- |
+| 01 | [Generate](backend/app/services/data_generator.py) · [Import](backend/app/services/sheet_evaluator.py) · [Simulate](backend/app/routers/scenarios.py) | Create a synthetic history, map sheet columns or assemble a scenario. |
+| 02 | [Engineer features](backend/app/services/data_generator.py) | Order events and compute sender history, rolling totals and time gaps. |
+| 03 | [IQR](backend/app/services/iqr_detector.py) · [Isolation Forest](backend/app/services/isolation_forest.py) · [Time series](backend/app/services/time_series_detector.py) | Return each method’s score, flag and explanation. |
+| 04 | [Score](backend/app/services/engine.py) · [Evaluate](backend/app/services/evaluation.py) | Combine signals, assign risk tiers and check labelled results. |
+| 05 | [Review](backend/app/routers/investigations.py) · [Explore](frontend/src/pages/NetworkGraphPage.tsx) | Follow connections and save a private decision with its audit event. |
+
+</details>
+
+## Try an investigation
+
+1. Start a guest session or use **Sign in** to create an account with a unique demo password. Registered analysts can revisit their decisions.
+2. Filter the **Dashboard** by merchant category or risk tier. Compare daily payment volume with the red line showing flagged payments.
+3. Open **Alerts**, choose **Investigate** and examine the risk signals. Add a note, change the review status and save. Reopen the record to see its audit trail.
+4. Use **Network** to inspect connected transfers. Try **Shared recipients** to isolate clusters, then follow a payment back to its details.
+5. In **What-if simulator**, compare a routine payment with a burst of transfers. Use **Business impact** to estimate how much each alert threshold would cost to investigate.
+
+![Risk dashboard with INR totals, flagged payments, daily counts and risk distribution](docs/images/dashboard.jpg)
+
+<details>
+<summary>View the network explorer</summary>
+
+![Directed sender and receiver graph with a selected recipient and linked payments](docs/images/network.jpg)
+
+</details>
+
+| Workspace | What you can do |
+| --- | --- |
+| Transactions and Alerts | Search, sort and page through the ledger. Inspect detection reasons, record a private decision and review earlier changes. |
+| Detection lab and Methodology | Change IQR sensitivity, Isolation Forest features and contamination, or velocity thresholds. Compare precision, recall, F1 and false positives against synthetic labels. |
+| SQL insights | Search and execute 26 approved analytical queries. Review the SQL, chart, results and interpretation. The API accepts catalogue IDs only. |
+| Datasets | Download a sample, inspect data quality, score a CSV or XLSX workbook, or generate a separate seeded sample. |
+| Business impact | Change the scoring model, threshold, review cost, recovery rate and missed-loss multiplier. Compare estimated benefits and workload. |
+
+## Architecture
+
+| Interface | Services | Modelling | Persistence |
+| --- | --- | --- | --- |
+| React · TypeScript · Vite | FastAPI · Pydantic | pandas · NumPy · scikit-learn | SQLAlchemy · Supabase PostgreSQL |
+
+[Deployment health](https://fraudatlas.vercel.app/api/health) · [OpenAPI schema](https://fraudatlas.vercel.app/api/openapi.json)
+
 
 ```mermaid
 flowchart TD
-    subgraph Data Pipeline
-        DG[Synthetic Generator<br/>400 User Profiles • 5 Fraud Scenarios] --> FE[Feature Engineering<br/>Expanding Baseline • Zero Future Leakage]
-        FE --> DB[(Database Layer<br/>PostgreSQL / SQLite3)]
-    end
-
-    subgraph Analytics & ML Engine
-        DB --> IQR[Method 1: Nonparametric IQR<br/>Spread: Q3 + 1.5x IQR]
-        DB --> IFO[Method 2: Isolation Forest<br/>Multivariate Partition Trees]
-        DB --> TS[Method 3: Time-Series Velocity<br/>Z-Score >= 3.0σ & Burst Window]
-        IQR & IFO & TS --> ENS[Calibrated Ensemble Risk Engine<br/>Composite Score: 0 - 100]
-        ENS --> EVAL[Independent Model Evaluation<br/>Precision • Recall • FPR • F1]
-        ENS --> BIZ[Business Impact Modeling<br/>Workload vs Loss Avoided Curve]
-    end
-
-    subgraph Presentation & APIs
-        DB & EVAL & BIZ --> API[FastAPI Backend<br/>Pydantic V2 • REST Endpoints]
-        API --> UI[React 18 + Vite + Tailwind<br/>3D Network Hero • Recharts Studio]
-    end
+    UI[React + TypeScript in the browser] -->|Assets and deep links| CDN[Vercel static hosting]
+    UI -->|Same-origin /api| API[FastAPI on Vercel]
+    API --> G[Session validation and rate limits]
+    G --> R[Transaction, investigation and reporting routes]
+    R --> M[Shared pandas and scikit-learn scoring engine]
+    R --> Q[Read-only SQL catalogue]
+    R --> DB[(Supabase PostgreSQL)]
+    Q --> DB
+    S[Synthetic seed script] --> M
+    S -->|Payments and scores| DB
+    classDef app fill:#092638,stroke:#21cde0,color:#eef9ff
+    classDef model fill:#122340,stroke:#5e94fc,color:#eef9ff
+    classDef db fill:#062c2a,stroke:#25d6a0,color:#eef9ff
+    class UI,API,CDN app
+    class R,M,Q,G,S model
+    class DB db
 ```
 
----
+The interface uses React Router, Recharts, Tailwind CSS, Lucide and a custom canvas globe. Vercel serves the SPA and Python 3.13 function from one origin. Supabase hosts PostgreSQL in Mumbai. The app handles identity and sessions in FastAPI. No Supabase client keys are needed in the browser.
 
-## 3. Technology Stack
+The landing globe illustrates connections. The network explorer builds its nodes and edges from the selected ledger sample. A shared recipient is a lead for review. It does not establish wrongdoing. Globe land geometry is derived from [Natural Earth](https://www.naturalearthdata.com/) via [world-atlas](https://github.com/topojson/world-atlas).
 
-- **Backend:** Python 3.13, FastAPI, Pydantic V2, SQLAlchemy 2.0, Uvicorn, Pytest, Faker
-- **Analytics & ML:** Pandas, NumPy, SciPy, Scikit-learn (Isolation Forest)
-- **Database:** PostgreSQL (production standard) with zero-dependency SQLite fallback and Alembic migrations
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons, Recharts
-- **3D Visualization:** Three.js, React Three Fiber (`@react-three/fiber`), Drei (`@react-three/drei`)
-- **Containerization:** Docker & Docker Compose
+## How scoring works
 
----
+The generator assigns scenario labels independently of the detectors. It simulates bursts, off-hours activity, probe-and-drain sequences, rapid changes of location and concentrated receipts. Chronological sender history excludes the current amount from its own spending baseline. Rolling totals include the current payment.
 
-## 4. Visual Design System
+| Population | Size | Seed | Use |
+| --- | ---: | ---: | --- |
+| Training | 4,000 | 1000000001 | Estimate reference quartiles and fit Isolation Forest |
+| Calibration | 2,000 | 1000000002 | Estimate the forest cutoff and score range |
+| Evaluation | 5,000 by default | 42 by default | Score, review and evaluate held-out synthetic records |
 
-Designed around a distinctive **3D fintech aesthetic**:
+The [shared inference function](backend/app/services/engine.py) excludes scenario tags and simulated labels before it scores a payment.
 
-| Element | Color Hex | Role |
-| :--- | :--- | :--- |
-| **Warm Beige** | `#F2E8D8` | Primary background canvas |
-| **Light Cream** | `#FFF9F0` | Elevated surfaces and forensic cards |
-| **Burnt Orange** | `#C96B35` | Primary action accent and anomalous node highlights |
-| **Deep Terracotta** | `#A84E25` | Warning states and secondary brand cues |
-| **Near-Black** | `#171512` | Editorial headlines and high-contrast typography |
-| **Charcoal** | `#292520` | Primary buttons and chart data marks |
-| **Muted Taupe** | `#A99B89` | Subtle grid lines and secondary metrics |
-| **Soft Sage** | `#71866C` | Cleared transactions and verified baselines |
-| **Muted Red** | `#B84A3B` | Critical alerts and high-risk flags |
+- **IQR** flags values above `Q3 + k × (Q3 − Q1)` on the selected training feature. The default uses the amount and `k = 1.5`.
+- **Isolation Forest** uses 100 trees by default. Its features are amount, hourly count and spend, amount relative to prior spending and seconds since the previous payment. The lowest 3.5% tail of calibration scores sets the default cutoff. Calibration extrema scale the anomaly score to 0–100 with clipping.
+- **Time series** checks hourly velocity, deviation from the sender’s previous spending, rapid large transfers and short gaps between cities.
+- **Ensemble** combines the three scores with weights of 25%, 35% and 40%, respectively. One, two or three flags impose floors of 45, 70 or 88. Medium starts at 35, high at 60 and critical at 80. High and critical records enter the review queue.
 
-The landing hero includes an interactive **Three.js 3D spatial network** displaying user/merchant node connectivity, pulse rays, and a central rotating security token, coupled with an automatic static fallback for accessibility and reduced-motion preferences.
+The score ranks payments for review. A score of 80 does **not** mean an 80% probability of fraud. Lab experiments and hypothetical transactions leave stored reference scores unchanged.
 
----
+### Reproducible demo result
 
-## 5. The Three Detection Methods
+At the default threshold, **150 of 171 simulated positives** reached the queue. Analysts would also review 137 false alarms, almost half the queue. The remaining 21 simulated positives fell below the threshold.
 
-### Method 1: Interquartile Range (IQR) Outlier Detection
-Nonparametric dispersion test identifying values breaching the upper dispersion envelope:
-$$\text{IQR} = Q_3 - Q_1 \quad \implies \quad \text{Upper Bound} = Q_3 + 1.5 \times \text{IQR}$$
-- **Strength:** Robust against heavy right-tail skewed financial data.
-- **Limitation:** Univariate outliers are not inherently fraudulent (e.g. legitimate seasonal jewelry purchases).
+| Precision | Recall | F1 | False-positive rate |
+| :---: | :---: | :---: | :---: |
+| **52.26%** | **87.72%** | **65.50%** | **2.84%** |
 
-### Method 2: Scikit-Learn Isolation Forest
-Unsupervised multivariate tree ensemble that isolates anomalies by random axis-parallel splits. Anomalies require fewer splits and have shorter average path lengths:
-$$s(x, n) = 2^{-\frac{E(h(x))}{c(n)}}$$
-- **Features Used:** `amount`, `rolling_count_1h`, `rolling_amount_1h`, `amount_to_mean_ratio`, `time_since_last_txn_sec`
-- **Configurable:** Contamination factor (default 3.5%), number of estimators, random seed.
+<details>
+<summary>Confusion matrix for the deployed seed-42 ledger</summary>
 
-### Method 3: Time-Series Velocity & Baseline Deviation
-Sequential behavioral model tracking individual expanding baselines without lookahead future data leakage:
-$$Z = \frac{\text{amount} - \mu_{\text{user historical}}}{\sigma_{\text{user historical}}} \ge 3.0\sigma$$
-- Evaluates rapid succession bursts ($\Delta t \le 300\text{s}$ with high ticket) and impossible physical transit hops ($<30\text{m}$ between distinct metro cities).
+| Model decision | Simulated positive | Simulated negative | Total |
+| --- | ---: | ---: | ---: |
+| Flagged | 150 | 137 | 287 |
+| Below threshold | 21 | 4,692 | 4,713 |
+| **Total** | **171** | **4,829** | **5,000** |
 
-### Multi-Model Consensus Superiority
-When all three models independently flag a transaction, false positives drop dramatically:
-- Single method precision: ~35% - 55%
-- 3-Model Consensus Precision: **>88%**
+</details>
 
----
+These figures describe this generated sample only. Repeated tuning on it makes further comparisons exploratory. The results cannot establish performance on real banking data.
 
-## 6. Business Impact & Decision Support
+Business impact estimates recovered exposure from detected, labelled amounts. It subtracts all alert review costs and the weighted value of missed positives to estimate net benefit. The separate ROI uses recovered value less review costs divided by review costs. These are hypothetical scenarios.
 
-The platform models operational cost-benefit trade-offs using an editable financial equation:
+## Run locally
 
-$$\text{Net Benefit} = (\text{Detected Fraud Value} \times \text{Recovery Rate}) - (\text{Alerts} \times \text{Cost per Investigation}) - (\text{Missed Fraud} \times \text{Multiplier})$$
+Use Python 3.13 and Node.js 22 with npm. From a directory where you keep projects, run
 
-- **Default Assumptions:** ₹350 per investigation, 85% loss recovery rate, 1.2x multiplier for missed fraud chargebacks.
-- **Threshold Curve:** Evaluates the trade-off between Recall, False Positives, and Net Financial Benefit from threshold 15 to 90.
-
----
-
-## 7. SQL Query Studio (26 Production Queries)
-
-The system includes a production query catalog covering 26 essential financial analytics questions:
-1. Total Transaction Volume & Throughput
-2. Aggregate Transaction Value & Average Ticket Size
-3. Daily Transaction Velocity & Value Trends
-4. Hourly Diurnal Pattern & Night-Window Risk
-5. Merchant Category Breakdown & Risk Distribution
-6. Transaction Amount Percentile & Tail Exposure (Window Ranking)
-7. High-Frequency Transacting Accounts (Velocity Profiling)
-8. Repeated Receiver Funneling (Money Mule Syndicate Detection)
-9. Rolling 1-Hour Velocity Burst Analysis
-10. User-Level Baseline vs Current Transaction Ratio
-11. Extreme Deviations from Historical User Mean ($Z \ge 4.0\sigma$)
-12. Device Switch Velocity & Security Implications
-13. Geographic Location Hops & Impossible Transit
-14. Risk Category Distribution & Alert Tiers
-15. Detection Method Agreement & Consensus Analysis
-16. Flagged Transaction Value by Merchant Vertical
-17. Investigation Queue Status & Operational Workload
-18. False Positive Analysis: Legitimate High-Value Spenders
-19. Precision, Recall, and Ground-Truth Confusion Metrics
-20. Bi-Weekly Period-over-Period Risk Shift
-21. Saved Analyst Credentials & Authentication Audit Log (`users` table)
-22. Money Mule In-Degree Funneling & Aggregation Syndicate Analysis
-23. High-Net-Worth Legitimate Spender Divergence (False-Alarm Mitigation)
-24. Investigation Queue Resolution Status & Workload Distribution
-25. Sender Account Spend Velocity & Micro-Probe Drain Clusters
-26. Geographic Transit Velocity & Impossible Metro Hop Audit
-
----
-
-## 8. Advanced Feature Modules
-
-### Interactive Transaction Network Explorer (`/network`)
-- Graph-based topological mapping of senders, merchants, and beneficiary hubs.
-- Automatic in-degree centrality calculation to highlight suspected money-mule pooling funnels.
-- Node selection with connected transfer drill-downs and edge risk weighting.
-- Dynamic pan/zoom with static 2D canvas fallback.
-
-### What-If Detection Parameter Playground (`/playground`)
-- Safe simulation sandbox allowing risk analysts to manipulate transaction values, pacing deltas, and device fingerprints.
-- Realtime model re-execution with calibrated ensemble risk scoring (0–100).
-- **Explainable Feature Attribution Waterfall**: Exact point contributions explaining why an event tripped high or critical risk thresholds.
-- Zero contamination guarantee: Simulations never mutate the underlying baseline database.
-
-### Operational Alert Center & SLA Triage Desk (`/alerts`)
-- Dedicated alert prioritization desk sorted by ensemble risk score and SLA urgency.
-- Human review status transitions (`New` -> `Under Review` -> `Reviewed` -> `Escalated` -> `Closed`).
-- Audit event trail persisted to PostgreSQL/SQLite table (`audit_events`).
-
----
-
-## 9. Authentication & Dataset Credential Persistence
-
-The platform includes an enterprise analyst authentication system integrated directly into the persistent dataset:
-
-- **Primary Authentication (Gmail)**: High-priority email sign-in with password verification, auto-account creation, and `@gmail.com` autocompletion.
-- **Enterprise SSO (Google & GitHub)**: Functional OAuth flow creating or syncing analyst credentials into the dataset.
-- **Dataset Storage (`users` table)**: Every login and registration is persisted into PostgreSQL / SQLite with `email`, hashed credentials / OAuth tokens, `provider`, `role`, `login_count`, and audit timestamps.
-- **Credential Inspector**: Analysts and risk managers can view all persisted operator credentials via the navbar **Saved Users** modal or via SQL Query 21 in the SQL Insights studio.
-
----
-
-## 9. Data Dictionary
-
-| Column Name | Type | Description |
-| :--- | :--- | :--- |
-| `id` | VARCHAR(64) | Primary key (e.g. `TXN_20261025115545_000001`) |
-| `timestamp` | TIMESTAMP | Chronological transaction timestamp |
-| `sender_id` | VARCHAR(64) | Sender identifier from 400 user profile clusters |
-| `receiver_id` | VARCHAR(64) | Beneficiary or merchant identifier |
-| `receiver_type` | VARCHAR(32) | `merchant` or `individual` |
-| `merchant_category` | VARCHAR(64) | Vertical (grocery, dining, electronics, jewelry, crypto, etc.) |
-| `amount` | NUMERIC(12,2) | Value in INR |
-| `status` | VARCHAR(32) | `SUCCESS` or `FAILED` |
-| `device_id` | VARCHAR(64) | Device fingerprint |
-| `location_city` | VARCHAR(64) | Metro origin city (Mumbai, Bengaluru, Delhi, etc.) |
-| `is_device_changed` | BOOLEAN | Indicates device shift from prior transaction |
-| `is_location_changed` | BOOLEAN | Indicates geographic hop |
-| `time_since_last_txn_sec` | NUMERIC(10,2) | Inter-transaction delta in seconds |
-| `rolling_count_1h` | INTEGER | Transacted count in past 60 minutes |
-| `rolling_amount_1h` | NUMERIC(12,2) | Transacted value in past 60 minutes |
-| `user_historical_mean` | NUMERIC(12,2) | Historical average spend prior to transaction |
-| `amount_to_mean_ratio` | NUMERIC(10,2) | Multiple of typical ticket size |
-| `is_fraud_simulated` | BOOLEAN | Separate ground truth simulated fraud label |
-| `fraud_scenario_tag` | VARCHAR(64) | Fraud scenario archetype (`VELOCITY_BURST`, `OFF_HOURS`, etc.) |
-
----
-
-## 9. Local Installation & Setup
-
-### Prerequisites
-- Python 3.11+
-- Node.js 18+ (Node 22 supported)
-- npm or pnpm
-- (Optional) Docker for PostgreSQL
-
-### Step 1: Clone and Set Up Backend
-```bash
-cd backend
-
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-# Windows:
-.\venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Generate synthetic dataset and seed database (12,423 records)
-python scripts/generate_and_seed.py
-
-# Run test suite
-pytest tests/ -v
+```sh
+git clone https://github.com/singhpratham586/FraudAtlas.git
+cd FraudAtlas/backend
+python -m venv .venv
 ```
 
-### Step 2: Start the Backend Server
-```bash
-# In backend directory with venv activated:
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+Activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in a POSIX shell. Continue in `backend`.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m scripts.generate_and_seed
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-API Documentation will be available at `http://127.0.0.1:8000/api/docs`.
 
-### Step 3: Set Up and Start Frontend
-```bash
-cd ../frontend
+The default local database is `backend/fraudatlas.db`. The seed command initializes an empty workspace. Repeating it leaves existing investigations intact. For a fresh local data set, point `DATABASE_URL` at a new SQLite file. Production refuses SQLite.
 
-# Install dependencies
-npm install
+Open a second terminal in the repository root. Start Vite with these commands.
 
-# Start development server
+```sh
+cd frontend
+npm ci
 npm run dev
 ```
-Open `http://localhost:5173` in your browser.
 
-### Step 4: (Optional) Run with Docker PostgreSQL
-```bash
-# From repository root:
-docker-compose up -d
+Open [the local app](http://127.0.0.1:5173) or [local API documentation](http://127.0.0.1:8000/api/docs). Vite proxies `/api` to the backend. Use the same hostname throughout a session.
 
-# Set environment variable in backend/.env:
-# DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/upi_fraud_db
+### Configuration
+
+The backend reads process variables or a local `backend/.env` based on [the example](backend/.env.example). Keep secrets out of Git and every `VITE_` variable.
+
+| Name | Purpose |
+| --- | --- |
+| `APP_ENV` | Defaults to development. Use `production` on a hosted backend. Vercel also activates production mode automatically. |
+| `DATABASE_URL` | Server-only SQLAlchemy connection string. Use PostgreSQL with TLS in production. |
+| `ALLOWED_ORIGINS` | Comma-separated exact browser origins. Leave unset on the same-origin deployment. Wildcards are rejected. |
+| `DEFAULT_DATASET_SIZE` | Initial seed size, 100–20,000. Default 5,000. |
+| `RANDOM_SEED` | Initial evaluation seed, 1–1,000,000,000. Default 42. |
+| `LOCAL_API` | Optional Vite development proxy target. Defaults to `http://127.0.0.1:8000`. |
+| `VITE_API_URL` | Optional public same-origin path prefix. Defaults to `/api`. |
+| `POSTGRES_PASSWORD` | Admin password for optional local Docker Compose PostgreSQL only. |
+| `BASE_URL`, `CHROME_CHANNEL`, `SHOTS` | Optional browser test URL, installed browser channel and existing screenshot directory. |
+
+## PostgreSQL and deployment
+
+1. Provision an empty PostgreSQL database. Apply [the baseline migration](backend/sql/schema.sql) once as an administrator. For a local PostgreSQL alternative, supply `POSTGRES_PASSWORD` securely and run `docker compose up -d db`. Compose applies the baseline on the first initialization of its volume.
+2. In an administrative psql session, run `ALTER ROLE atlas_api LOGIN;` followed by `\password atlas_api`. Use the secure password prompt. Configure the server with the application role’s connection string. For Supabase use the project’s pooled host, the role with the project suffix and `sslmode=require`.
+3. From `backend` run `python -m scripts.generate_and_seed` against that database. Confirm `/api/health` reports `healthy` and `postgresql`. The health route returns 503 for an unseeded database.
+4. Import the repository root into Vercel. Set `DATABASE_URL` as a sensitive production environment variable. Use separate test data for any preview. [vercel.json](vercel.json) installs and builds `frontend`, serves `frontend/dist` and routes API requests to [api/index.py](api/index.py). The root [requirements.txt](requirements.txt) pins Python dependencies. This deployment uses `bom1` with a 60-second function budget.
+5. Check a direct SPA link, health, guest sign-in, a saved review after refresh and model inference. Run the browser tests against the deployed URL.
+
+The private `atlas` schema contains `transactions`, `detection_results` and `dataset_metadata` for the shared ledger. `investigations` has a unique analyst and transaction pair. `audit_events` records each review. `users`, `sessions`, `rate_windows` and `reports` support identity, access controls and the latest saved report. All nine tables enable row-level security for the restricted API role. The API scopes private rows by the authenticated actor. See [the trust boundaries](docs/engineering.md#trust-boundaries).
+
+`python -m scripts.schema` regenerates the baseline and the [query catalogue](backend/sql/queries.sql) from within `backend`. Review generated changes. Use a new incremental migration for existing databases.
+
+## API guide
+
+[OpenAPI JSON](https://fraudatlas.vercel.app/api/openapi.json) lists request bodies and response types. All paths below start with `/api`. Send `X-FraudAtlas: 1` on writes, use JSON and retain the session cookie. Use `{}` for an empty POST. The browser handles cookies automatically.
+
+| Method | Route |
+| --- | --- |
+| GET | `/health`, `/public/snapshot`, `/docs` |
+| POST | `/auth/register`, `/auth/login`, `/auth/demo`, `/auth/logout` |
+| GET | `/auth/me`, `/analytics/overview`, `/analytics/dashboard` |
+| GET | `/transactions`, `/transactions/{id}`, `/transactions/network-graph`, `/transactions/{id}/audit-trail` |
+| PATCH | `/transactions/{id}/review` |
+| GET | `/detection/summary`, `/detection/governance-benchmarks` |
+| POST | `/detection/run`, `/scenarios/simulate-what-if`, `/business-impact/simulate` |
+| GET | `/sql-insights`, `/sql-insights/{id}/execute` |
+| GET | `/datasets/info`, `/datasets/quality-report`, `/datasets/sample-sheet`, `/datasets/saved` |
+| POST | `/datasets/evaluate-sheet`, `/datasets/regenerate` |
+
+### File evaluation
+
+The first worksheet or UTF-8 CSV must contain sender, receiver, amount and date. Use positive INR amounts with at most two decimal places and unambiguous dates. The smallest useful example is
+
+```csv
+Sender,Receiver,Amount,Date
+demo-a,demo-b,500.00,2026-08-01T09:00:00
+demo-a,demo-c,50000.00,2026-08-01T09:02:00
 ```
 
----
+Limits are 2 MB per file, 5,000 data rows, 32 columns and 12 MB expanded workbook content. Remove worksheet formulas. A signed-in analyst can save one private report containing aggregates and up to 30 high-scoring rows. The next save replaces that report. Raw uploads never replace the shared ledger. Imported files have no trusted labels, so performance metrics are unavailable. The separate generator creates 100–5,000 synthetic payments per run.
 
-## 10. Test Coverage
+## Verification
 
-Run the backend test suite:
-```bash
-pytest backend/tests/ -v
+With the development environment active, run `python -m pytest -q` from `backend`. Tests use an isolated temporary database. Run the frontend checks from `frontend`.
+
+```sh
+npm run typecheck
+npm run build
+npm audit
+npx playwright install chromium
+npx playwright test
 ```
-**Results: 12 passed, 0 failures (100% pass rate):**
-- `test_api_analytics_overview`: Passed
-- `test_api_full_dashboard`: Passed
-- `test_api_transactions_list_and_detail`: Passed
-- `test_api_investigation_update`: Passed
-- `test_api_sql_insights_catalog_and_execution`: Passed
-- `test_api_business_impact_simulation`: Passed
-- `test_synthetic_data_generation`: Passed
-- `test_iqr_detector`: Passed
-- `test_isolation_forest_detector`: Passed
-- `test_time_series_detector`: Passed
-- `test_evaluation_metrics_arithmetic`: Passed
-- `test_method_agreement_logic`: Passed
 
----
+Browser tests require running servers. Set `BASE_URL` to [the live site](https://fraudatlas.vercel.app) to verify a deployment you administer. Set `CHROME_CHANNEL=chrome` to use installed Chrome. The tests create a synthetic analyst account, a private review and a saved report. They also exercise guest mode and a 390-pixel viewport.
 
-## 11. Ethical Boundaries & Limitations
+## Known limitations
 
-1. **Decision Support Only:** This platform assists human investigators by prioritizing suspicious alerts. It does not autonomously execute account blocks or fund reversals.
-2. **Synthetic Boundary:** Evaluation metrics benchmark algorithmic sensitivity on synthetic UPI distributions and must not be cited as real-world banking statistics.
-3. **Data Privacy:** All transaction IDs, customer names, accounts, and IPs are synthetically generated; no genuine personally identifiable information (PII) is processed.
+This workspace is intended for small synthetic datasets. Training caches are local to a function instance and cold starts can delay the first calculation. Guest records are retained, but the guest loses access after session expiry. Email/password sign-in uses application accounts. Email verification, password recovery, MFA and external OAuth providers are unconfigured. Review [the operational notes](docs/engineering.md#operational-limits) before extending the demo.
+
+<p align="center">
+  <a href="https://fraudatlas.vercel.app"><strong>Explore FraudAtlas ↗</strong></a>
+  &nbsp; · &nbsp; <a href="#detection-pipeline">Back to the pipeline ↑</a>
+</p>

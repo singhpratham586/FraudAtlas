@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="210" viewBox="0 0 1200 210" role="img" aria-labelledby="title">
+<title id="title">FraudAtlas · Intelligent Transaction Risk Analytics.</title>
+<defs>
+<linearGradient id="a" x2=".8" y2="1"><stop stop-color="#91ffff"/><stop offset="1" stop-color="#17c8ff"/></linearGradient>
+<radialGradient id="wash"><stop stop-color="#0c283d"/><stop offset="1" stop-color="#050d1a"/></radialGradient>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#376390" stroke-width=".8" fill="none" opacity=".3"/></pattern>
+</defs>
+<rect width="1200" height="210" rx="24" fill="url(#wash)"/>
+<rect width="1200" height="210" rx="24" fill="url(#grid)"/>
+<g transform="translate(0 0)">
+<g fill="none" stroke="#14486a" stroke-width="1.4">
+<circle cx="87" cy="106" r="64"/><circle cx="87" cy="106" r="98" stroke-dasharray="2 6"/><circle cx="87" cy="106" r="140"/><circle cx="87" cy="106" r="190" stroke-dasharray="1 6" stroke-width="3"/>
+<path d="M0 156 87 106 158 177 222 68 298 116M0 31 87 106 124 26 222 68 292 8M14 199 87 106 222 68 297 171" stroke="#28668b"/>
+<path d="M0 79 87 106 158 177 298 116" stroke="#36ddf5" stroke-width="2"/>
+<path d="M87 106 222 68" stroke="#ff526e" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<g fill="#50eaff"><circle cx="87" cy="106" r="19" opacity=".12"/><circle cx="87" cy="106" r="9"/><circle cx="87" cy="106" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="158" cy="177" r="12" opacity=".12"/><circle cx="158" cy="177" r="5"/><circle cx="158" cy="177" r="2.5" fill="#fff"/></g><g fill="#ff5469"><circle cx="222" cy="68" r="12" opacity=".12"/><circle cx="222" cy="68" r="5"/><circle cx="222" cy="68" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="298" cy="116" r="12" opacity=".12"/><circle cx="298" cy="116" r="5"/><circle cx="298" cy="116" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="124" cy="26" r="12" opacity=".12"/><circle cx="124" cy="26" r="5"/><circle cx="124" cy="26" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="297" cy="171" r="12" opacity=".12"/><circle cx="297" cy="171" r="5"/><circle cx="297" cy="171" r="2.5" fill="#fff"/></g>
+</g><g transform="translate(1200 0) scale(-1 1)">
+<g fill="none" stroke="#14486a" stroke-width="1.4">
+<circle cx="87" cy="106" r="64"/><circle cx="87" cy="106" r="98" stroke-dasharray="2 6"/><circle cx="87" cy="106" r="140"/><circle cx="87" cy="106" r="190" stroke-dasharray="1 6" stroke-width="3"/>
+<path d="M0 156 87 106 158 177 222 68 298 116M0 31 87 106 124 26 222 68 292 8M14 199 87 106 222 68 297 171" stroke="#28668b"/>
+<path d="M0 79 87 106 158 177 298 116" stroke="#36ddf5" stroke-width="2"/>
+<path d="M87 106 222 68" stroke="#ff526e" stroke-width="2" stroke-dasharray="5 4"/>
+</g>
+<g fill="#50eaff"><circle cx="87" cy="106" r="19" opacity=".12"/><circle cx="87" cy="106" r="9"/><circle cx="87" cy="106" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="158" cy="177" r="12" opacity=".12"/><circle cx="158" cy="177" r="5"/><circle cx="158" cy="177" r="2.5" fill="#fff"/></g><g fill="#ff5469"><circle cx="222" cy="68" r="12" opacity=".12"/><circle cx="222" cy="68" r="5"/><circle cx="222" cy="68" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="298" cy="116" r="12" opacity=".12"/><circle cx="298" cy="116" r="5"/><circle cx="298" cy="116" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="124" cy="26" r="12" opacity=".12"/><circle cx="124" cy="26" r="5"/><circle cx="124" cy="26" r="2.5" fill="#fff"/></g><g fill="#50eaff"><circle cx="297" cy="171" r="12" opacity=".12"/><circle cx="297" cy="171" r="5"/><circle cx="297" cy="171" r="2.5" fill="#fff"/></g>
+</g>
+<g transform="translate(380 46) scale(1.55)"><path fill="url(#a)" d="M24 1 46 42H35L24 21 13 42H2Z"/><path fill="#10a6d9" d="m24 29 7 13-7-3-7 3z"/><path fill="#0877bf" d="M24 21 18 10 2 42h11z"/></g>
+<text x="473" y="110" font-family="Segoe UI,Arial,sans-serif" font-size="73" font-weight="750" letter-spacing="-3" fill="#eff8ff">Fraud<tspan fill="url(#a)">Atlas</tspan></text>
+<text x="600" y="162" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" letter-spacing=".3" fill="#c2d9ec">Intelligent Transaction Risk Analytics.</text>
+</svg>

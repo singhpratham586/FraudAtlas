@@ -680,11 +680,11 @@ aside a:hover:not(.brand) {
   height: 40px;
   font-size: 13px;
 }
-.ring {
+.risk-donut {
   height: 158px;
   position: relative;
 }
-.ring > b {
+.risk-donut > b {
   position: absolute;
   inset: 0;
   display: grid;
@@ -692,7 +692,7 @@ aside a:hover:not(.brand) {
   text-align: center;
   pointer-events: none;
 }
-.ring small {
+.risk-donut small {
   margin: 0;
   font-size: 11px;
 }

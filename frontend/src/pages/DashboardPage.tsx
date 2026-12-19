@@ -233,7 +233,7 @@ export function Analytics({
         </section>
         <section className="panel">
           <h2>Risk distribution</h2>
-          <div className="ring">
+          <div className="risk-donut">
             <ResponsiveContainer>
               <PieChart>
                 <Pie
