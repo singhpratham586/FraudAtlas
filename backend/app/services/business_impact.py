@@ -1,6 +1,6 @@
-from typing import List, Dict, Any
-import numpy as np
+from typing import Dict, Any
 import pandas as pd
+
 
 def simulate_business_impact(
     df: pd.DataFrame,
@@ -11,7 +11,7 @@ def simulate_business_impact(
     loss_recovery_rate_pct: float = 85.0,
     unmitigated_loss_multiplier: float = 1.2,
     selected_threshold: float = 65.0,
-    selected_model: str = "ensemble"
+    selected_model: str = "ensemble",
 ) -> Dict[str, Any]:
     """
     Connects technical anomaly detection performance to simulated fintech economic impact.
@@ -42,12 +42,14 @@ def simulate_business_impact(
     residual_loss = missed_fraud_val * unmitigated_loss_multiplier
     net_benefit = loss_avoided - investigation_cost - residual_loss
 
-    roi_pct = round(((loss_avoided - investigation_cost) / max(1.0, investigation_cost)) * 100, 2)
+    roi_pct = round(
+        ((loss_avoided - investigation_cost) / max(1.0, investigation_cost)) * 100, 2
+    )
 
     # 2. Tradeoff Curve generation across thresholds (15 to 90 in steps of 5)
     tradeoff_curve = []
     test_thresholds = list(range(15, 95, 5))
-    
+
     for th in test_thresholds:
         m_alerts = scores >= th
         m_tp = m_alerts & y_true
@@ -66,19 +68,23 @@ def simulate_business_impact(
 
         c_loss_avoided = c_det_val * recovery_rate
         c_inv_cost = c_alerts * cost_per_investigation
-        c_net_benefit = c_loss_avoided - c_inv_cost - (c_miss_val * unmitigated_loss_multiplier)
+        c_net_benefit = (
+            c_loss_avoided - c_inv_cost - (c_miss_val * unmitigated_loss_multiplier)
+        )
 
-        tradeoff_curve.append({
-            "threshold": float(th),
-            "alert_volume": c_alerts,
-            "true_positives": c_tp,
-            "false_positives": c_fp,
-            "precision": c_precision,
-            "recall": c_recall,
-            "investigation_cost": round(c_inv_cost, 2),
-            "loss_avoided": round(c_loss_avoided, 2),
-            "net_benefit": round(c_net_benefit, 2)
-        })
+        tradeoff_curve.append(
+            {
+                "threshold": float(th),
+                "alert_volume": c_alerts,
+                "true_positives": c_tp,
+                "false_positives": c_fp,
+                "precision": c_precision,
+                "recall": c_recall,
+                "investigation_cost": round(c_inv_cost, 2),
+                "loss_avoided": round(c_loss_avoided, 2),
+                "net_benefit": round(c_net_benefit, 2),
+            }
+        )
 
     formula_text = (
         "Estimated Net Benefit = (Detected Fraud Value × Recovery Rate) - "
@@ -100,5 +106,5 @@ def simulate_business_impact(
         "estimated_net_benefit": round(net_benefit, 2),
         "roi_percentage": roi_pct,
         "tradeoff_curve": tradeoff_curve,
-        "formula_explanation": formula_text
+        "formula_explanation": formula_text,
     }

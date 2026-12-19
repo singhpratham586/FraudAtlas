@@ -18,7 +18,7 @@ SQL_QUERIES: List[Dict[str, Any]] = [
     ROUND(SUM(amount), 2) AS gross_transaction_value_inr
 FROM transactions;""",
         "explanation": "Summarizes macro operational scale across the entire payment processing pipeline, validating throughput and unique participant reach.",
-        "expected_interpretation": "Provides the foundational denominator for all subsequent risk and fraud proportion calculations."
+        "expected_interpretation": "Provides the foundational denominator for all subsequent risk and fraud proportion calculations.",
     },
     {
         "id": 2,
@@ -34,7 +34,7 @@ FROM transactions;""",
 FROM transactions
 WHERE status = 'SUCCESS';""",
         "explanation": "Calculates central tendency and extreme bounds of settled UPI transfer amounts.",
-        "expected_interpretation": "Helps distinguish standard retail payment sizes (e.g. ₹300-₹1500) from corporate or high-net-worth upper boundaries."
+        "expected_interpretation": "Helps distinguish standard retail payment sizes (e.g. ₹300-₹1500) from corporate or high-net-worth upper boundaries.",
     },
     {
         "id": 3,
@@ -52,7 +52,7 @@ GROUP BY SUBSTR(timestamp, 1, 10)
 ORDER BY txn_date DESC
 LIMIT 14;""",
         "explanation": "Aggregates day-by-day throughput, identifying seasonality, weekly patterns, or sudden platform-wide volume surges.",
-        "expected_interpretation": "Reveals weekday vs weekend differences in transaction habits and flags days with atypical spikes."
+        "expected_interpretation": "Reveals weekday vs weekend differences in transaction habits and flags days with atypical spikes.",
     },
     {
         "id": 4,
@@ -70,7 +70,7 @@ FROM transactions
 GROUP BY hour_of_day
 ORDER BY hour_of_day ASC;""",
         "explanation": "Evaluates the diurnal cycle of UPI payments. Retail payments typically crater between 01:00 and 05:00.",
-        "expected_interpretation": "Late-night hours with elevated average tickets signal potential automated draining or stolen device activity."
+        "expected_interpretation": "Late-night hours with elevated average tickets signal potential automated draining or stolen device activity.",
     },
     {
         "id": 5,
@@ -90,7 +90,7 @@ LEFT JOIN detection_results d ON t.id = d.transaction_id
 GROUP BY t.merchant_category
 ORDER BY high_risk_alerts DESC;""",
         "explanation": "Correlates category vertical (e.g., luxury jewelry, crypto, peer transfer) with risk alert density.",
-        "expected_interpretation": "High-risk categories like peer-to-peer and luxury goods typically exhibit higher anomaly alert rates."
+        "expected_interpretation": "High-risk categories like peer-to-peer and luxury goods typically exhibit higher anomaly alert rates.",
     },
     {
         "id": 6,
@@ -113,7 +113,7 @@ SELECT
     ROUND(MAX(CASE WHEN row_num = CAST(0.99 * total_count AS INT) THEN amount END), 2) AS p99
 FROM ranked_txns;""",
         "explanation": "Calculates exact distribution percentiles using SQL window ranking, underpinning the IQR outlier detection baseline.",
-        "expected_interpretation": "Shows the heavy right-tail of financial transaction distributions where standard normal assumptions fail."
+        "expected_interpretation": "Shows the heavy right-tail of financial transaction distributions where standard normal assumptions fail.",
     },
     {
         "id": 7,
@@ -134,7 +134,7 @@ HAVING COUNT(*) > 40
 ORDER BY max_1h_burst_count DESC
 LIMIT 10;""",
         "explanation": "Identifies aggressive transactors or potential bot/scripted accounts with sustained multi-day activity.",
-        "expected_interpretation": "Distinguishes high-net-worth commercial spenders from compromised accounts suffering velocity bursts."
+        "expected_interpretation": "Distinguishes high-net-worth commercial spenders from compromised accounts suffering velocity bursts.",
     },
     {
         "id": 8,
@@ -157,7 +157,7 @@ HAVING COUNT(DISTINCT sender_id) > 5
 ORDER BY distinct_senders DESC
 LIMIT 10;""",
         "explanation": "Targets individual beneficiary nodes receiving transfers from multiple unconnected parties.",
-        "expected_interpretation": "Key indicator for money mule syndicate hubs where funds are consolidated before rapid off-ramping."
+        "expected_interpretation": "Key indicator for money mule syndicate hubs where funds are consolidated before rapid off-ramping.",
     },
     {
         "id": 9,
@@ -175,7 +175,7 @@ FROM transactions
 GROUP BY rolling_count_1h
 ORDER BY rolling_count_1h ASC;""",
         "explanation": "Analyzes the empirical correlation between rapid 1-hour burst velocity and confirmed simulated fraud events.",
-        "expected_interpretation": "Demonstrates that higher velocity tiers (>4 txns/hr) carry exponentially higher probability of unauthorized account takeover."
+        "expected_interpretation": "Demonstrates that higher velocity tiers (>4 txns/hr) carry exponentially higher probability of unauthorized account takeover.",
     },
     {
         "id": 10,
@@ -199,7 +199,7 @@ FROM transactions
 GROUP BY baseline_deviation_tier
 ORDER BY fraud_rate_pct DESC;""",
         "explanation": "Evaluates transaction amount relative to individual user history rather than global population averages.",
-        "expected_interpretation": "Proves that personalized z-scores and mean ratios outperform static global thresholds."
+        "expected_interpretation": "Proves that personalized z-scores and mean ratios outperform static global thresholds.",
     },
     {
         "id": 11,
@@ -222,7 +222,7 @@ WHERE (amount - user_historical_mean) / MAX(1.0, user_historical_std) >= 4.0
 ORDER BY z_score DESC
 LIMIT 15;""",
         "explanation": "Identifies extreme upper-tail univariate outliers conditioned strictly on individual sender variance.",
-        "expected_interpretation": "Reveals single high-impact transactions that breach behavioral norms even if absolute amount is within bank caps."
+        "expected_interpretation": "Reveals single high-impact transactions that breach behavioral norms even if absolute amount is within bank caps.",
     },
     {
         "id": 12,
@@ -239,7 +239,7 @@ LIMIT 15;""",
 FROM transactions
 GROUP BY is_device_changed;""",
         "explanation": "Measures the risk multiplier associated with new device tokens or device fingerprint shifts.",
-        "expected_interpretation": "Validates device fingerprint consistency as an essential fraud deterrent in mobile banking."
+        "expected_interpretation": "Validates device fingerprint consistency as an essential fraud deterrent in mobile banking.",
     },
     {
         "id": 13,
@@ -257,7 +257,7 @@ FROM transactions
 GROUP BY location_city
 ORDER BY impossible_travel_alerts DESC;""",
         "explanation": "Detects impossible velocity across geographic regions where time delta between distinct city IPs is under 30 minutes.",
-        "expected_interpretation": "Pinpoints distributed account takeovers or proxy/VPN hopping fraud vectors."
+        "expected_interpretation": "Pinpoints distributed account takeovers or proxy/VPN hopping fraud vectors.",
     },
     {
         "id": 14,
@@ -277,7 +277,7 @@ JOIN detection_results d ON t.id = d.transaction_id
 GROUP BY d.risk_level
 ORDER BY avg_risk_score DESC;""",
         "explanation": "Validates the tiering calibration of the multi-model ensemble risk engine.",
-        "expected_interpretation": "Demonstrates high concentration of true simulated fraud within the Critical and High tiers."
+        "expected_interpretation": "Demonstrates high concentration of true simulated fraud within the Critical and High tiers.",
     },
     {
         "id": 15,
@@ -299,7 +299,7 @@ WHERE d.iqr_flag = 1 OR d.iforest_flag = 1 OR d.timeseries_flag = 1
 GROUP BY d.iqr_flag, d.iforest_flag, d.timeseries_flag
 ORDER BY consensus_precision_pct DESC;""",
         "explanation": "Evaluates multi-model consensus. When 2 or 3 models independently flag a record, precision increases markedly.",
-        "expected_interpretation": "Confirms the core thesis that ensemble consensus suppresses single-method false alarms."
+        "expected_interpretation": "Confirms the core thesis that ensemble consensus suppresses single-method false alarms.",
     },
     {
         "id": 16,
@@ -319,7 +319,7 @@ WHERE d.risk_level IN ('HIGH', 'CRITICAL')
 GROUP BY t.merchant_category
 ORDER BY flagged_exposure_inr DESC;""",
         "explanation": "Quantifies financial capital at risk within flagged alerts, grouped by merchant category.",
-        "expected_interpretation": "Guides merchant-specific risk controls, such as requiring Step-Up 2FA for luxury and crypto transactions."
+        "expected_interpretation": "Guides merchant-specific risk controls, such as requiring Step-Up 2FA for luxury and crypto transactions.",
     },
     {
         "id": 17,
@@ -336,10 +336,11 @@ ORDER BY flagged_exposure_inr DESC;""",
 FROM investigations i
 JOIN transactions t ON i.transaction_id = t.id
 JOIN detection_results d ON t.id = d.transaction_id
+WHERE i.analyst_id = :actor
 GROUP BY i.review_status
 ORDER BY alert_count DESC;""",
         "explanation": "Tracks analyst capacity, case progression, and potential backlog risks in real time.",
-        "expected_interpretation": "Assures compliance teams that Critical and High alerts are actively investigated and not idling in 'New'."
+        "expected_interpretation": "Assures compliance teams that Critical and High alerts are actively investigated and not idling in 'New'.",
     },
     {
         "id": 18,
@@ -363,7 +364,7 @@ WHERE t.is_fraud_simulated = 0 AND d.risk_level IN ('HIGH', 'CRITICAL')
 ORDER BY t.amount DESC
 LIMIT 10;""",
         "explanation": "Audits model errors where benign customer transactions triggered alerts, causing analyst overhead.",
-        "expected_interpretation": "Informs model hyperparameter tuning (e.g. lowering Isolation Forest contamination or raising IQR bounds)."
+        "expected_interpretation": "Informs model hyperparameter tuning (e.g. lowering Isolation Forest contamination or raising IQR bounds).",
     },
     {
         "id": 19,
@@ -387,7 +388,7 @@ LIMIT 10;""",
 FROM transactions t
 JOIN detection_results d ON t.id = d.transaction_id;""",
         "explanation": "Calculates direct classification metrics natively in SQL against the separate simulated fraud ground truth.",
-        "expected_interpretation": "Provides the quantitative benchmark demonstrating how well the platform isolates malicious activity."
+        "expected_interpretation": "Provides the quantitative benchmark demonstrating how well the platform isolates malicious activity.",
     },
     {
         "id": 20,
@@ -418,27 +419,17 @@ FROM period_partitioned
 GROUP BY observation_period
 ORDER BY observation_period ASC;""",
         "explanation": "Executes period-over-period drift analysis to evaluate whether fraud frequency or volume is accelerating over time.",
-        "expected_interpretation": "Allows risk leadership to evaluate macroeconomic or attacker behavioral drifts over time."
+        "expected_interpretation": "Allows risk leadership to evaluate macroeconomic or attacker behavioral drifts over time.",
     },
     {
         "id": 21,
-        "title": "Saved Analyst Credentials & Authentication Audit Log",
-        "category": "Security & Audit",
-        "dashboard_link": "/sql-insights",
-        "business_question": "Which analyst accounts and login credentials have been saved in the platform dataset?",
-        "sql": """SELECT 
-    id,
-    email,
-    provider,
-    full_name,
-    role,
-    login_count,
-    last_login_at,
-    created_at
-FROM users
-ORDER BY last_login_at DESC;""",
-        "explanation": "Audits all authenticated platform operators and risk analysts saved in the PostgreSQL/SQLite user table.",
-        "expected_interpretation": "Tracks platform operator credentials, primary Gmail logins vs Google/GitHub OAuth, and active investigator sessions."
+        "title": "Review activity by action",
+        "category": "Audit",
+        "dashboard_link": "/alerts",
+        "business_question": "How often did you update your investigations?",
+        "sql": "SELECT action, COUNT(*) AS events FROM audit_events WHERE analyst_id = :actor GROUP BY action ORDER BY events DESC;",
+        "explanation": "Counts events in your private audit trail.",
+        "expected_interpretation": "Compare status changes and note additions.",
     },
     {
         "id": 22,
@@ -461,7 +452,7 @@ HAVING COUNT(DISTINCT sender_id) >= 5
 ORDER BY distinct_payer_sources DESC, total_settled_inr DESC
 LIMIT 15;""",
         "explanation": "Quantifies network in-degree to identify centralized recipient funnels receiving fragmented micro-transfers from disjoint accounts.",
-        "expected_interpretation": "High in-degree accounts with dispersed senders are prime candidates for money mule pooling networks."
+        "expected_interpretation": "High in-degree accounts with dispersed senders are prime candidates for money mule pooling networks.",
     },
     {
         "id": 23,
@@ -484,7 +475,7 @@ HAVING AVG(t.amount) >= 15000.0
 ORDER BY user_avg_spend_inr DESC
 LIMIT 15;""",
         "explanation": "Correlates high-ticket spending profiles against univariate statistical bounds to isolate where naive IQR thresholding over-alerts on affluent customers.",
-        "expected_interpretation": "Demonstrates why personalized user baselines and multivariate Isolation Forest models are necessary to avoid frustrating premium banking clients."
+        "expected_interpretation": "Demonstrates why personalized user baselines and multivariate Isolation Forest models are necessary to avoid frustrating premium banking clients.",
     },
     {
         "id": 24,
@@ -495,14 +486,14 @@ LIMIT 15;""",
         "sql": """SELECT 
     review_status,
     COUNT(*) AS total_cases,
-    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM investigations), 2) AS workload_distribution_pct,
+    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM investigations WHERE analyst_id = :actor), 2) AS workload_distribution_pct,
     COUNT(analyst_notes) AS cases_with_notes,
     COUNT(DISTINCT analyst_id) AS active_investigators
-FROM investigations
+FROM investigations WHERE analyst_id = :actor
 GROUP BY review_status
 ORDER BY total_cases DESC;""",
         "explanation": "Summarizes the human investigation queue balance to evaluate investigator backlog and escalation rates.",
-        "expected_interpretation": "Helps risk operations leadership allocate capacity and monitor review turnaround times."
+        "expected_interpretation": "Helps risk operations leadership allocate capacity and monitor review turnaround times.",
     },
     {
         "id": 25,
@@ -524,7 +515,7 @@ HAVING COUNT(*) >= 10 AND AVG(time_since_last_txn_sec) <= 900
 ORDER BY rapid_burst_count DESC, cumulative_drain_inr DESC
 LIMIT 15;""",
         "explanation": "Screens for short inter-transaction deltas (<= 3 minutes) clustered together, signaling automated API bots or account takeovers.",
-        "expected_interpretation": "High rapid burst counts indicate mechanical draining where fraudsters attempt to empty a balance before an account holder notices."
+        "expected_interpretation": "High rapid burst counts indicate mechanical draining where fraudsters attempt to empty a balance before an account holder notices.",
     },
     {
         "id": 26,
@@ -547,9 +538,10 @@ WHERE is_location_changed = 1 AND time_since_last_txn_sec <= 1800
 ORDER BY time_since_last_txn_sec ASC
 LIMIT 20;""",
         "explanation": "Identifies consecutive events originating from distinct metro cities within 30 minutes, violating physical travel constraints.",
-        "expected_interpretation": "Strong signal of credential sharing, concurrent sessions from multiple actors, or proxy/VPN location spoofing."
-    }
+        "expected_interpretation": "Strong signal of credential sharing, concurrent sessions from multiple actors, or proxy/VPN location spoofing.",
+    },
 ]
+
 
 def execute_analytical_query(db: Session, query_id: int) -> Dict[str, Any]:
     """
@@ -563,15 +555,38 @@ def execute_analytical_query(db: Session, query_id: int) -> Dict[str, Any]:
     sql_code = query_obj["sql"]
     start_time = time.perf_counter()
 
-    result = db.execute(text(sql_code))
+    if db.bind.dialect.name == "postgresql":
+        import re
+
+        sql_code = (
+            sql_code.replace("SUBSTR(timestamp,", "SUBSTR(CAST(timestamp AS TEXT),")
+            .replace(
+                "datetime(MIN(timestamp), '+17 days')",
+                "MIN(timestamp) + interval '17 days'",
+            )
+            .replace("MAX(1,", "GREATEST(1,")
+            .replace("MAX(1.0,", "GREATEST(1.0,")
+        )
+        sql_code = re.sub(
+            r"(is_fraud_simulated|is_location_changed|\w+_flag) = ([01])",
+            lambda m: m[1] + (" IS TRUE" if m[2] == "1" else " IS FALSE"),
+            sql_code,
+        )
+        # PostgreSQL requires numeric rather than float8 for the scale argument.
+        sql_code = sql_code.replace("ROUND(", "atlas_round(")
+    result = db.execute(text(sql_code), {"actor": db.info["actor"]})
     rows = result.fetchall()
     columns = list(result.keys())
     elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
     formatted_rows = []
+    from decimal import Decimal
+
     for r in rows:
         row_dict = {}
         for col, val in zip(columns, r):
+            if isinstance(val, Decimal):
+                val = float(val)
             if isinstance(val, (int, float, str, bool)) or val is None:
                 row_dict[col] = val
             else:
@@ -587,5 +602,5 @@ def execute_analytical_query(db: Session, query_id: int) -> Dict[str, Any]:
         "columns": columns,
         "rows": formatted_rows,
         "explanation": query_obj["explanation"],
-        "interpretation": query_obj["expected_interpretation"]
+        "interpretation": query_obj["expected_interpretation"],
     }

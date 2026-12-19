@@ -3,7 +3,7 @@ from app.schemas.transaction import (
     TransactionListResponse,
     InvestigationUpdate,
     InvestigationResponse,
-    DetectionResultResponse
+    DetectionResultResponse,
 )
 from app.schemas.analytics import (
     OverviewMetrics,
@@ -14,7 +14,7 @@ from app.schemas.analytics import (
     MethodAgreementStats,
     HighRiskTrendPoint,
     InsightItem,
-    AnalyticsDashboardData
+    AnalyticsDashboardData,
 )
 from app.schemas.detection import (
     IQRConfig,
@@ -23,14 +23,11 @@ from app.schemas.detection import (
     DetectionRunRequest,
     DetectionRunResponse,
     ModelMetrics,
-    AnomalyScoreHistogramBin
+    AnomalyScoreHistogramBin,
 )
 from app.schemas.business_impact import (
     BusinessImpactSimRequest,
     BusinessImpactSimResponse,
-    ThresholdTradeoffPoint
+    ThresholdTradeoffPoint,
 )
-from app.schemas.sql_insights import (
-    SQLQueryItem,
-    SQLQueryResult
-)
+from app.schemas.sql_insights import SQLQueryItem, SQLQueryResult

@@ -1,23 +1,39 @@
 import os
-from pydantic import BaseModel
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_DB_PATH = os.path.join(BASE_DIR, "upi_fraud.db").replace("\\", "/")
 
-class Settings(BaseModel):
-    APP_NAME: str = "UPI Fraud Intelligence — Transaction Risk Analytics Platform"
-    API_PREFIX: str = "/api"
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
-    DEFAULT_DATASET_SIZE: int = int(os.getenv("DEFAULT_DATASET_SIZE", "12500"))
-    RANDOM_SEED: int = int(os.getenv("RANDOM_SEED", "42"))
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "*"
+class Settings:
+    APP_NAME = "FraudAtlas"
+    API_PREFIX = "/api"
+    production = bool(
+        os.getenv("VERCEL")
+        or os.getenv("RAILWAY_ENVIRONMENT")
+        or os.getenv("APP_ENV") == "production"
+    )
+    DATABASE_URL = os.getenv(
+        "DATABASE_URL",
+        "sqlite:///"
+        + (Path(__file__).resolve().parents[1] / "fraudatlas.db").as_posix(),
+    ).replace("postgresql://", "postgresql+psycopg://", 1)
+    DEFAULT_DATASET_SIZE = int(os.getenv("DEFAULT_DATASET_SIZE", "5000"))
+    RANDOM_SEED = int(os.getenv("RANDOM_SEED", "42"))
+    CORS_ORIGINS = [
+        s.strip()
+        for s in os.getenv(
+            "ALLOWED_ORIGINS",
+            "" if production else "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if s.strip()
     ]
+    if "*" in CORS_ORIGINS or (
+        production and not DATABASE_URL.startswith("postgresql+psycopg://")
+    ):
+        raise RuntimeError(
+            "Configure exact origins and persistent PostgreSQL for production."
+        )
+
 
 settings = Settings()

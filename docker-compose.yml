@@ -1,19 +1,13 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:16-alpine
-    container_name: upi_fraud_postgres
-    restart: always
+    image: postgres:17-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
-      POSTGRES_DB: upi_fraud_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide POSTGRES_PASSWORD}
+      POSTGRES_DB: fraudatlas
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/init.sql
-
+      - atlas_data:/var/lib/postgresql/data
+      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 volumes:
-  postgres_data:
+  atlas_data:

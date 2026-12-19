@@ -2,11 +2,15 @@ from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, Field, ConfigDict
 
+
 class InvestigationUpdate(BaseModel):
-    review_status: str = Field(..., description="New, Under Review, Reviewed, Escalated")
-    analyst_notes: Optional[str] = None
-    analyst_id: Optional[str] = "analyst_01"
-    escalation_reason: Optional[str] = None
+    review_status: str = Field(
+        ..., description="New, Under Review, Reviewed, Escalated"
+    )
+    analyst_notes: Optional[str] = Field(None, max_length=2000)
+    model_config = ConfigDict(extra="forbid")
+    escalation_reason: Optional[str] = Field(None, max_length=256)
+
 
 class InvestigationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -19,6 +23,7 @@ class InvestigationResponse(BaseModel):
     escalation_reason: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+
 
 class DetectionResultResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -38,6 +43,7 @@ class DetectionResultResponse(BaseModel):
     risk_level: str
     detection_signals: str
     created_at: datetime
+
 
 class TransactionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -69,10 +75,11 @@ class TransactionResponse(BaseModel):
     amount_to_mean_ratio: float
     is_fraud_simulated: bool
     fraud_scenario_tag: str
-    
+
     # Associated records
     detection: Optional[DetectionResultResponse] = None
     investigation: Optional[InvestigationResponse] = None
+
 
 class TransactionListResponse(BaseModel):
     total: int

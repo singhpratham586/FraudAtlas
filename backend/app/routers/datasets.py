@@ -1,8 +1,7 @@
 import base64
 import time
-import io
 import datetime
-from typing import Dict, List, Optional, Any
+from typing import Dict, List
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel
@@ -11,16 +10,18 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.transaction import DatasetMetadata, Transaction
-from scripts.generate_and_seed import seed_database
+from app.services.data_generator import generate_synthetic_transactions
+from app.models.user import Report
+from app.services.engine import FEATURES
 from app.schemas.sheet import EvaluateSheetRequest, EvaluateSheetResponse
 from app.services.sheet_evaluator import (
     parse_uploaded_sheet,
     normalize_and_engineer_sheet,
     evaluate_sheet_dataframe,
-    persist_evaluated_sheet_to_database
 )
 
 router = APIRouter(prefix="/datasets", tags=["Datasets"])
+
 
 @router.get("/info")
 def get_dataset_info(db: Session = Depends(get_db)):
@@ -35,23 +36,35 @@ def get_dataset_info(db: Session = Depends(get_db)):
         "date_start": meta.date_start.isoformat(),
         "date_end": meta.date_end.isoformat(),
         "random_seed": meta.random_seed,
-        "created_at": meta.created_at.isoformat()
+        "created_at": meta.created_at.isoformat(),
     }
 
-@router.post("/regenerate")
+
+@router.post("/regenerate", response_model=EvaluateSheetResponse)
 def regenerate_dataset(
-    total_records: int = Query(12500, ge=1000, le=50000),
-    random_seed: int = Query(42, ge=1),
-    db: Session = Depends(get_db)
+    total_records: int = Query(1000, ge=100, le=5000),
+    random_seed: int = Query(42, ge=1, le=1000000000),
 ):
-    try:
-        seed_database(total_records=total_records, random_seed=random_seed)
-        return {
-            "status": "success",
-            "message": f"Successfully regenerated and seeded dataset with {total_records} records (seed={random_seed})."
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to regenerate dataset: {str(e)}")
+    start = time.perf_counter()
+    df, _ = generate_synthetic_transactions(total_records, random_seed)
+    data = evaluate_sheet_dataframe(df, "Synthetic", labeled=True)
+    return EvaluateSheetResponse(
+        status="success",
+        filename=f"Simulation · seed {random_seed}",
+        mapped_columns={},
+        persisted_to_db=False,
+        execution_time_ms=(time.perf_counter() - start) * 1000,
+        **data,
+    )
+
+
+@router.get("/saved", response_model=EvaluateSheetResponse)
+def saved(db: Session = Depends(get_db)):
+    report = db.get(Report, int(db.info["actor"]))
+    if not report:
+        raise HTTPException(404, "No saved report.")
+    return EvaluateSheetResponse.model_validate_json(report.result)
+
 
 @router.post("/evaluate-sheet", response_model=EvaluateSheetResponse)
 def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
@@ -63,7 +76,9 @@ def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
     start_time = time.perf_counter()
 
     if not req.file_base64 and not req.csv_text:
-        raise HTTPException(status_code=400, detail="Either file_base64 or csv_text must be provided.")
+        raise HTTPException(
+            status_code=400, detail="Either file_base64 or csv_text must be provided."
+        )
 
     try:
         # Decode file bytes
@@ -72,14 +87,16 @@ def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
             b64_str = req.file_base64
             if "," in b64_str:
                 b64_str = b64_str.split(",", 1)[1]
-            file_bytes = base64.b64decode(b64_str)
+            file_bytes = base64.b64decode(b64_str, validate=True)
         else:
             file_bytes = req.csv_text.encode("utf-8")
 
         # 1. Parse into raw dataframe
         raw_df = parse_uploaded_sheet(file_bytes, req.filename)
         if raw_df.empty:
-            raise HTTPException(status_code=400, detail="The uploaded sheet contains no readable rows.")
+            raise HTTPException(
+                status_code=400, detail="The uploaded sheet contains no readable rows."
+            )
 
         # 2. Normalize columns & engineer feature baselines
         clean_df, col_mapping = normalize_and_engineer_sheet(raw_df)
@@ -88,28 +105,27 @@ def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
         eval_result = evaluate_sheet_dataframe(clean_df, req.filename)
 
         # 4. Optionally persist to SQLite/PostgreSQL
-        persisted = False
-        if req.persist_to_db:
-            persist_evaluated_sheet_to_database(db, eval_result["clean_dataframe"], req.filename)
-            persisted = True
-
-        elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-
-        return EvaluateSheetResponse(
+        report = EvaluateSheetResponse(
             status="success",
             filename=req.filename,
-            total_records=eval_result["total_records"],
             mapped_columns=col_mapping,
-            dashboard_data=eval_result["dashboard_data"],
-            preview_transactions=eval_result["preview_transactions"],
-            persisted_to_db=persisted,
-            execution_time_ms=elapsed_ms
+            persisted_to_db=req.persist_to_db,
+            execution_time_ms=(time.perf_counter() - start_time) * 1000,
+            **eval_result,
         )
-
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to evaluate spreadsheet: {str(e)}")
+    except Exception:
+        raise HTTPException(
+            422, "Check file type, size, headers, IDs, dates and positive INR amounts."
+        )
+    if req.persist_to_db:
+        if db.info.get("role") != "analyst":
+            raise HTTPException(403, "Only registered analysts can save reports.")
+        db.merge(Report(owner=int(db.info["actor"]), result=report.model_dump_json()))
+        db.commit()
+    return report
+
 
 @router.get("/sample-sheet")
 def download_sample_sheet(db: Session = Depends(get_db)):
@@ -120,33 +136,39 @@ def download_sample_sheet(db: Session = Depends(get_db)):
     txns = db.query(Transaction).order_by(Transaction.timestamp.desc()).limit(50).all()
     rows = []
     for t in txns:
-        rows.append({
-            "Transaction ID": t.id,
-            "Timestamp": t.timestamp.isoformat(),
-            "Sender ID": t.sender_id,
-            "Sender Name": t.sender_name,
-            "Receiver ID": t.receiver_id,
-            "Receiver Name": t.receiver_name,
-            "Merchant Category": t.merchant_category,
-            "Amount (INR)": t.amount,
-            "City": t.location_city,
-            "Device": t.device_type,
-            "Status": t.status,
-            "Simulated Fraud": t.is_fraud_simulated
-        })
+        rows.append(
+            {
+                "Transaction ID": t.id,
+                "Timestamp": t.timestamp.isoformat(),
+                "Sender ID": t.sender_id,
+                "Sender Name": t.sender_name,
+                "Receiver ID": t.receiver_id,
+                "Receiver Name": t.receiver_name,
+                "Merchant Category": t.merchant_category,
+                "Amount (INR)": t.amount,
+                "City": t.location_city,
+                "Device": t.device_type,
+                "Status": t.status,
+                "Simulated Fraud": t.is_fraud_simulated,
+            }
+        )
     df = pd.DataFrame(rows)
     csv_str = df.to_csv(index=False)
     return Response(
         content=csv_str,
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=sample_upi_transactions.csv"}
+        headers={
+            "Content-Disposition": "attachment; filename=sample_upi_transactions.csv"
+        },
     )
+
 
 class ColumnQuality(BaseModel):
     column: str
     missing_count: int
     missing_pct: float
     data_type: str
+
 
 class AmountProfile(BaseModel):
     min: float
@@ -157,6 +179,7 @@ class AmountProfile(BaseModel):
     p95: float
     p99: float
     skewness: float
+
 
 class DataQualityReport(BaseModel):
     status: str
@@ -176,6 +199,7 @@ class DataQualityReport(BaseModel):
     scenario_breakdown: Dict[str, int]
     generated_at: str
 
+
 @router.get("/quality-report", response_model=DataQualityReport)
 def get_data_quality_report(db: Session = Depends(get_db)):
     """
@@ -184,34 +208,38 @@ def get_data_quality_report(db: Session = Depends(get_db)):
     """
     txns = db.query(Transaction).all()
     meta = db.query(DatasetMetadata).order_by(DatasetMetadata.id.desc()).first()
-    
+
     if not txns:
-        raise HTTPException(status_code=404, detail="No transactions present in database.")
+        raise HTTPException(
+            status_code=404, detail="No transactions present in database."
+        )
 
     # Convert to dataframe for fast profile computations
     data = []
     for t in txns:
-        data.append({
-            "id": t.id,
-            "timestamp": t.timestamp,
-            "sender_id": t.sender_id,
-            "receiver_id": t.receiver_id,
-            "merchant_category": t.merchant_category,
-            "amount": t.amount,
-            "device_type": t.device_type,
-            "location_city": t.location_city,
-            "status": t.status,
-            "is_fraud_simulated": t.is_fraud_simulated,
-            "fraud_scenario_tag": t.fraud_scenario_tag,
-            "time_since_last_txn_sec": t.time_since_last_txn_sec,
-            "rolling_count_1h": t.rolling_count_1h,
-            "rolling_amount_1h": t.rolling_amount_1h,
-            "rolling_count_24h": t.rolling_count_24h,
-            "rolling_amount_24h": t.rolling_amount_24h,
-            "user_historical_mean": t.user_historical_mean,
-            "user_historical_std": t.user_historical_std,
-            "amount_to_mean_ratio": t.amount_to_mean_ratio
-        })
+        data.append(
+            {
+                "id": t.id,
+                "timestamp": t.timestamp,
+                "sender_id": t.sender_id,
+                "receiver_id": t.receiver_id,
+                "merchant_category": t.merchant_category,
+                "amount": t.amount,
+                "device_type": t.device_type,
+                "location_city": t.location_city,
+                "status": t.status,
+                "is_fraud_simulated": t.is_fraud_simulated,
+                "fraud_scenario_tag": t.fraud_scenario_tag,
+                "time_since_last_txn_sec": t.time_since_last_txn_sec,
+                "rolling_count_1h": t.rolling_count_1h,
+                "rolling_amount_1h": t.rolling_amount_1h,
+                "rolling_count_24h": t.rolling_count_24h,
+                "rolling_amount_24h": t.rolling_amount_24h,
+                "user_historical_mean": t.user_historical_mean,
+                "user_historical_std": t.user_historical_std,
+                "amount_to_mean_ratio": t.amount_to_mean_ratio,
+            }
+        )
     df = pd.DataFrame(data)
 
     total_records = len(df)
@@ -222,12 +250,14 @@ def get_data_quality_report(db: Session = Depends(get_db)):
     cols_profile = []
     for col in df.columns:
         null_cnt = int(df[col].isna().sum())
-        cols_profile.append(ColumnQuality(
-            column=col,
-            missing_count=null_cnt,
-            missing_pct=round(null_cnt / total_records * 100.0, 2),
-            data_type=str(df[col].dtype)
-        ))
+        cols_profile.append(
+            ColumnQuality(
+                column=col,
+                missing_count=null_cnt,
+                missing_pct=round(null_cnt / total_records * 100.0, 2),
+                data_type=str(df[col].dtype),
+            )
+        )
 
     amt = df["amount"]
     amount_profile = AmountProfile(
@@ -238,7 +268,7 @@ def get_data_quality_report(db: Session = Depends(get_db)):
         std=round(float(amt.std()), 2),
         p95=round(float(np.percentile(amt, 95)), 2),
         p99=round(float(np.percentile(amt, 99)), 2),
-        skewness=round(float(amt.skew()), 2)
+        skewness=round(float(amt.skew()), 2),
     )
 
     dup_cnt = int(df["id"].duplicated().sum())
@@ -267,7 +297,9 @@ def get_data_quality_report(db: Session = Depends(get_db)):
         simulated_fraud_count=fraud_cnt,
         simulated_fraud_rate_pct=fraud_rate,
         columns_analyzed=cols_profile,
-        label_leakage_prevented=True,
+        label_leakage_prevented=set(FEATURES).isdisjoint(
+            {"is_fraud_simulated", "fraud_scenario_tag"}
+        ),
         scenario_breakdown={str(k): int(v) for k, v in scenarios.items()},
-        generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
     )

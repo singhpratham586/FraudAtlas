@@ -1,13 +1,10 @@
-from typing import Dict, Any, List, Tuple
-import numpy as np
+from typing import Dict, Any, Tuple
 import pandas as pd
-from sklearn.metrics import precision_score, recall_score, f1_score, precision_recall_curve, auc
+from sklearn.metrics import precision_score, recall_score, f1_score
+
 
 def compute_model_metrics(
-    y_true: pd.Series,
-    y_pred: pd.Series,
-    model_name: str,
-    amounts: pd.Series
+    y_true: pd.Series, y_pred: pd.Series, model_name: str, amounts: pd.Series
 ) -> Dict[str, Any]:
     """
     Computes rigorous classification metrics comparing model flags against ground truth.
@@ -44,8 +41,9 @@ def compute_model_metrics(
         "f1_score": round(f1 * 100, 2),
         "false_positive_rate": round(fpr * 100, 2),
         "evaluation_sample_size": total_eval,
-        "flagged_amount_sum": round(flagged_amt, 2)
+        "flagged_amount_sum": round(flagged_amt, 2),
     }
+
 
 def compute_ensemble_scores(
     df: pd.DataFrame,
@@ -54,7 +52,7 @@ def compute_ensemble_scores(
     iforest_flags: pd.Series,
     iforest_scores: pd.Series,
     ts_flags: pd.Series,
-    ts_scores: pd.Series
+    ts_scores: pd.Series,
 ) -> Tuple[pd.Series, pd.Series, pd.Series]:
     """
     Combines individual detector signals into a calibrated ensemble risk score (0-100)
@@ -64,7 +62,7 @@ def compute_ensemble_scores(
     risk_levels = []
     signals_list = []
 
-    for idx in df.index:
+    for idx, row in zip(df.index, df.to_dict("records")):
         iq_f = bool(iqr_flags.loc[idx])
         if_f = bool(iforest_flags.loc[idx])
         ts_f = bool(ts_flags.loc[idx])
@@ -81,8 +79,8 @@ def compute_ensemble_scores(
         if ts_f:
             signals.append("TIME_SERIES_VELOCITY_BURST")
 
-        # Contextual boosts
-        row = df.loc[idx]
+        # Context only, no extra points
+
         if row.get("is_location_changed", False):
             signals.append("LOCATION_HOP")
         if row.get("is_device_changed", False):
@@ -116,6 +114,7 @@ def compute_ensemble_scores(
             level = "LOW"
 
         import json
+
         ensemble_scores.append(final_score)
         risk_levels.append(level)
         signals_list.append(json.dumps(signals))
@@ -123,13 +122,12 @@ def compute_ensemble_scores(
     return (
         pd.Series(ensemble_scores, index=df.index),
         pd.Series(risk_levels, index=df.index),
-        pd.Series(signals_list, index=df.index)
+        pd.Series(signals_list, index=df.index),
     )
 
+
 def compute_method_agreement(
-    iqr_flags: pd.Series,
-    iforest_flags: pd.Series,
-    ts_flags: pd.Series
+    iqr_flags: pd.Series, iforest_flags: pd.Series, ts_flags: pd.Series
 ) -> Dict[str, int]:
     """Computes intersection and agreement counts between the three detection algorithms."""
     iqr = iqr_flags.astype(bool)
@@ -146,5 +144,5 @@ def compute_method_agreement(
         "iqr_and_timeseries": int((iqr & ~ifo & ts).sum()),
         "iforest_and_timeseries": int((~iqr & ifo & ts).sum()),
         "all_three": int((iqr & ifo & ts).sum()),
-        "total_flagged": int(any_flag.sum())
+        "total_flagged": int(any_flag.sum()),
     }

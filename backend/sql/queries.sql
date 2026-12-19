@@ -1,9 +1,4 @@
--- =============================================================================
--- UPI Fraud Intelligence Platform: Analytical SQL Query Library
--- 20+ Production Analytical Queries
--- =============================================================================
-
--- Query 1: Total Transaction Volume & Throughput
+-- 1. Total Transaction Volume & Aggregate Throughput
 SELECT 
     COUNT(*) AS total_transactions,
     ROUND(SUM(CASE WHEN status = 'SUCCESS' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS success_rate_pct,
@@ -12,7 +7,7 @@ SELECT
     ROUND(SUM(amount), 2) AS gross_transaction_value_inr
 FROM transactions;
 
--- Query 2: Aggregate Transaction Value & Average Ticket Size
+-- 2. Aggregate Transaction Value & Average Ticket Size
 SELECT 
     ROUND(SUM(amount), 2) AS total_settlement_value_inr,
     ROUND(AVG(amount), 2) AS avg_ticket_size_inr,
@@ -21,7 +16,7 @@ SELECT
 FROM transactions
 WHERE status = 'SUCCESS';
 
--- Query 3: Daily Transaction Velocity & Value Trends
+-- 3. Daily Transaction Velocity & Value Trends
 SELECT 
     SUBSTR(timestamp, 1, 10) AS txn_date,
     COUNT(*) AS daily_txn_count,
@@ -32,7 +27,7 @@ GROUP BY SUBSTR(timestamp, 1, 10)
 ORDER BY txn_date DESC
 LIMIT 14;
 
--- Query 4: Hourly Diurnal Pattern & Night-Window Risk
+-- 4. Hourly Diurnal Pattern & Night-Window Risk
 SELECT 
     CAST(SUBSTR(timestamp, 12, 2) AS INTEGER) AS hour_of_day,
     COUNT(*) AS txn_count,
@@ -43,7 +38,7 @@ FROM transactions
 GROUP BY hour_of_day
 ORDER BY hour_of_day ASC;
 
--- Query 5: Merchant Category Breakdown & Risk Distribution
+-- 5. Merchant Category Breakdown & Risk Distribution
 SELECT 
     t.merchant_category,
     COUNT(t.id) AS total_txns,
@@ -56,7 +51,7 @@ LEFT JOIN detection_results d ON t.id = d.transaction_id
 GROUP BY t.merchant_category
 ORDER BY high_risk_alerts DESC;
 
--- Query 6: Transaction Amount Percentile & Tail Exposure
+-- 6. Transaction Amount Percentile & Tail Exposure
 WITH ranked_txns AS (
     SELECT 
         amount,
@@ -72,7 +67,7 @@ SELECT
     ROUND(MAX(CASE WHEN row_num = CAST(0.99 * total_count AS INT) THEN amount END), 2) AS p99
 FROM ranked_txns;
 
--- Query 7: High-Frequency Transacting Accounts (Velocity Profiling)
+-- 7. High-Frequency Transacting Accounts (Velocity Profiling)
 SELECT 
     sender_id,
     sender_name,
@@ -86,7 +81,7 @@ HAVING COUNT(*) > 40
 ORDER BY max_1h_burst_count DESC
 LIMIT 10;
 
--- Query 8: Repeated Receiver Funneling (Syndicate Detection)
+-- 8. Repeated Receiver Funneling (Syndicate Detection)
 SELECT 
     receiver_id,
     receiver_name,
@@ -102,7 +97,7 @@ HAVING COUNT(DISTINCT sender_id) > 5
 ORDER BY distinct_senders DESC
 LIMIT 10;
 
--- Query 9: Rolling 1-Hour Velocity Burst Analysis
+-- 9. Rolling 1-Hour Velocity Burst Analysis
 SELECT 
     rolling_count_1h AS velocity_tier_1h,
     COUNT(*) AS transaction_count,
@@ -113,7 +108,7 @@ FROM transactions
 GROUP BY rolling_count_1h
 ORDER BY rolling_count_1h ASC;
 
--- Query 10: User-Level Baseline vs Current Transaction Ratio
+-- 10. User-Level Baseline vs Current Transaction Ratio
 SELECT 
     CASE 
         WHEN amount_to_mean_ratio < 1.0 THEN 'Below Historical Mean'
@@ -130,7 +125,7 @@ FROM transactions
 GROUP BY baseline_deviation_tier
 ORDER BY fraud_rate_pct DESC;
 
--- Query 11: Extreme Deviations from Historical User Mean (Z-Scores)
+-- 11. Extreme Deviations from Historical User Mean (Z-Scores)
 SELECT 
     id,
     timestamp,
@@ -146,7 +141,7 @@ WHERE (amount - user_historical_mean) / MAX(1.0, user_historical_std) >= 4.0
 ORDER BY z_score DESC
 LIMIT 15;
 
--- Query 12: Device Switch Velocity & Security Implications
+-- 12. Device Switch Velocity & Security Implications
 SELECT 
     is_device_changed,
     COUNT(*) AS total_transactions,
@@ -156,7 +151,7 @@ SELECT
 FROM transactions
 GROUP BY is_device_changed;
 
--- Query 13: Geographic Location Hops & Impossible Transit
+-- 13. Geographic Location Hops & Impossible Transit
 SELECT 
     location_city,
     COUNT(*) AS txn_count,
@@ -167,7 +162,7 @@ FROM transactions
 GROUP BY location_city
 ORDER BY impossible_travel_alerts DESC;
 
--- Query 14: Risk Category Distribution & Alert Tiers
+-- 14. Risk Category Distribution & Alert Tiers
 SELECT 
     d.risk_level,
     COUNT(t.id) AS transaction_count,
@@ -180,7 +175,7 @@ JOIN detection_results d ON t.id = d.transaction_id
 GROUP BY d.risk_level
 ORDER BY avg_risk_score DESC;
 
--- Query 15: Detection Method Agreement & Consensus Analysis
+-- 15. Detection Method Agreement & Consensus Analysis
 SELECT 
     d.iqr_flag,
     d.iforest_flag,
@@ -195,7 +190,7 @@ WHERE d.iqr_flag = 1 OR d.iforest_flag = 1 OR d.timeseries_flag = 1
 GROUP BY d.iqr_flag, d.iforest_flag, d.timeseries_flag
 ORDER BY consensus_precision_pct DESC;
 
--- Query 16: Flagged Transaction Value by Merchant Vertical
+-- 16. Flagged Transaction Value by Merchant Vertical
 SELECT 
     t.merchant_category,
     COUNT(t.id) AS flagged_txns,
@@ -208,7 +203,7 @@ WHERE d.risk_level IN ('HIGH', 'CRITICAL')
 GROUP BY t.merchant_category
 ORDER BY flagged_exposure_inr DESC;
 
--- Query 17: Investigation Queue Status & Operational Workload
+-- 17. Investigation Queue Status & Operational Workload
 SELECT 
     i.review_status,
     COUNT(i.id) AS alert_count,
@@ -218,10 +213,11 @@ SELECT
 FROM investigations i
 JOIN transactions t ON i.transaction_id = t.id
 JOIN detection_results d ON t.id = d.transaction_id
+WHERE i.analyst_id = :actor
 GROUP BY i.review_status
 ORDER BY alert_count DESC;
 
--- Query 18: False Positive Analysis: Legitimate High-Value Spenders
+-- 18. False Positive Analysis: Legitimate High-Value Spenders
 SELECT 
     t.id,
     t.sender_id,
@@ -238,7 +234,7 @@ WHERE t.is_fraud_simulated = 0 AND d.risk_level IN ('HIGH', 'CRITICAL')
 ORDER BY t.amount DESC
 LIMIT 10;
 
--- Query 19: Precision, Recall, and Ground-Truth Confusion Metrics
+-- 19. Precision, Recall, and Ground-Truth Confusion Metrics
 SELECT 
     SUM(CASE WHEN d.risk_level IN ('HIGH', 'CRITICAL') AND t.is_fraud_simulated = 1 THEN 1 ELSE 0 END) AS true_positives,
     SUM(CASE WHEN d.risk_level IN ('HIGH', 'CRITICAL') AND t.is_fraud_simulated = 0 THEN 1 ELSE 0 END) AS false_positives,
@@ -255,7 +251,7 @@ SELECT
 FROM transactions t
 JOIN detection_results d ON t.id = d.transaction_id;
 
--- Query 20: Bi-Weekly Period-over-Period Risk Shift
+-- 20. Bi-Weekly Period-over-Period Risk Shift
 WITH period_partitioned AS (
     SELECT 
         id,
@@ -279,24 +275,10 @@ FROM period_partitioned
 GROUP BY observation_period
 ORDER BY observation_period ASC;
 
--- -----------------------------------------------------------------------------
--- Query 21: Saved Analyst Credentials & Authentication Audit Log
--- -----------------------------------------------------------------------------
-SELECT 
-    id,
-    email,
-    provider,
-    full_name,
-    role,
-    login_count,
-    last_login_at,
-    created_at
-FROM users
-ORDER BY last_login_at DESC;
+-- 21. Review activity by action
+SELECT action, COUNT(*) AS events FROM audit_events WHERE analyst_id = :actor GROUP BY action ORDER BY events DESC;
 
--- -----------------------------------------------------------------------------
--- Query 22: Money Mule In-Degree Funneling & Aggregation Syndicate Analysis
--- -----------------------------------------------------------------------------
+-- 22. Money Mule In-Degree Funneling & Aggregation Syndicate Analysis
 SELECT 
     receiver_id,
     receiver_name,
@@ -312,9 +294,7 @@ HAVING COUNT(DISTINCT sender_id) >= 5
 ORDER BY distinct_payer_sources DESC, total_settled_inr DESC
 LIMIT 15;
 
--- -----------------------------------------------------------------------------
--- Query 23: High-Net-Worth Legitimate Spender Divergence (False-Alarm Mitigation)
--- -----------------------------------------------------------------------------
+-- 23. High-Net-Worth Legitimate Spender Divergence (False-Alarm Mitigation)
 SELECT 
     t.sender_id,
     t.sender_name,
@@ -330,22 +310,18 @@ HAVING AVG(t.amount) >= 15000.0
 ORDER BY user_avg_spend_inr DESC
 LIMIT 15;
 
--- -----------------------------------------------------------------------------
--- Query 24: Investigation Queue Resolution Status & Workload Distribution
--- -----------------------------------------------------------------------------
+-- 24. Investigation Queue Resolution Status & Workload Distribution
 SELECT 
     review_status,
     COUNT(*) AS total_cases,
-    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM investigations), 2) AS workload_distribution_pct,
+    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM investigations WHERE analyst_id = :actor), 2) AS workload_distribution_pct,
     COUNT(analyst_notes) AS cases_with_notes,
     COUNT(DISTINCT analyst_id) AS active_investigators
-FROM investigations
+FROM investigations WHERE analyst_id = :actor
 GROUP BY review_status
 ORDER BY total_cases DESC;
 
--- -----------------------------------------------------------------------------
--- Query 25: Sender Account Spend Velocity & Micro-Probe Drain Clusters
--- -----------------------------------------------------------------------------
+-- 25. Sender Account Spend Velocity & Micro-Probe Drain Clusters
 SELECT 
     sender_id,
     sender_name,
@@ -360,9 +336,7 @@ HAVING COUNT(*) >= 10 AND AVG(time_since_last_txn_sec) <= 900
 ORDER BY rapid_burst_count DESC, cumulative_drain_inr DESC
 LIMIT 15;
 
--- -----------------------------------------------------------------------------
--- Query 26: Geographic Transit Velocity & Impossible Metro Hop Audit
--- -----------------------------------------------------------------------------
+-- 26. Geographic Transit Velocity & Impossible Metro Hop Audit
 SELECT 
     id,
     sender_id,

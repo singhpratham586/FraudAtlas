@@ -8,6 +8,7 @@ from app.models.audit import AuditEvent
 from app.schemas.transaction import InvestigationUpdate, InvestigationResponse
 from pydantic import BaseModel, ConfigDict
 
+
 class AuditEventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -21,27 +22,41 @@ class AuditEventResponse(BaseModel):
     details: Optional[str] = None
     created_at: datetime.datetime
 
+
 router = APIRouter(prefix="/transactions", tags=["Investigations"])
+
 
 @router.patch("/{transaction_id}/review", response_model=InvestigationResponse)
 def update_transaction_investigation(
-    transaction_id: str,
-    payload: InvestigationUpdate,
-    db: Session = Depends(get_db)
+    transaction_id: str, payload: InvestigationUpdate, db: Session = Depends(get_db)
 ):
     valid_statuses = ["New", "Under Review", "Reviewed", "Escalated", "Closed"]
     if payload.review_status not in valid_statuses:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid review status '{payload.review_status}'. Must be one of {valid_statuses}."
+            detail=f"Invalid review status '{payload.review_status}'. Must be one of {valid_statuses}.",
         )
 
-    # Check if transaction exists
-    txn = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+    actor = db.info["actor"]
+    txn = (
+        db.query(Transaction)
+        .filter(Transaction.id == transaction_id)
+        .with_for_update()
+        .first()
+    )
     if not txn:
-        raise HTTPException(status_code=404, detail=f"Transaction '{transaction_id}' not found.")
+        raise HTTPException(
+            status_code=404, detail=f"Transaction '{transaction_id}' not found."
+        )
 
-    inv = db.query(Investigation).filter(Investigation.transaction_id == transaction_id).first()
+    inv = (
+        db.query(Investigation)
+        .filter(
+            Investigation.transaction_id == transaction_id,
+            Investigation.analyst_id == actor,
+        )
+        .first()
+    )
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
     prev_status = inv.review_status if inv else "New"
@@ -52,18 +67,17 @@ def update_transaction_investigation(
             transaction_id=transaction_id,
             review_status=payload.review_status,
             analyst_notes=payload.analyst_notes,
-            analyst_id=payload.analyst_id or "analyst_01",
+            analyst_id=actor,
             escalation_reason=payload.escalation_reason,
             created_at=now,
-            updated_at=now
+            updated_at=now,
         )
         db.add(inv)
     else:
         inv.review_status = payload.review_status
         if payload.analyst_notes is not None:
             inv.analyst_notes = payload.analyst_notes
-        if payload.analyst_id:
-            inv.analyst_id = payload.analyst_id
+
         if payload.escalation_reason is not None:
             inv.escalation_reason = payload.escalation_reason
         inv.updated_at = now
@@ -80,10 +94,12 @@ def update_transaction_investigation(
         action=action,
         previous_status=prev_status,
         new_status=payload.review_status,
-        analyst_id=payload.analyst_id or "analyst_01",
-        analyst_name="Risk Investigator",
-        details=payload.analyst_notes or payload.escalation_reason or f"Transitioned from {prev_status} to {payload.review_status}",
-        created_at=now
+        analyst_id=actor,
+        analyst_name="You",
+        details=payload.analyst_notes
+        or payload.escalation_reason
+        or f"Transitioned from {prev_status} to {payload.review_status}",
+        created_at=now,
     )
     db.add(audit_entry)
 
@@ -92,13 +108,19 @@ def update_transaction_investigation(
 
     return InvestigationResponse.model_validate(inv)
 
+
 @router.get("/{transaction_id}/audit-trail", response_model=List[AuditEventResponse])
-def get_transaction_audit_trail(
-    transaction_id: str,
-    db: Session = Depends(get_db)
-):
+def get_transaction_audit_trail(transaction_id: str, db: Session = Depends(get_db)):
     """
     Returns full chronological audit events for a transaction.
     """
-    events = db.query(AuditEvent).filter(AuditEvent.transaction_id == transaction_id).order_by(AuditEvent.created_at.desc()).all()
+    events = (
+        db.query(AuditEvent)
+        .filter(
+            AuditEvent.transaction_id == transaction_id,
+            AuditEvent.analyst_id == db.info["actor"],
+        )
+        .order_by(AuditEvent.created_at.desc())
+        .all()
+    )
     return events
