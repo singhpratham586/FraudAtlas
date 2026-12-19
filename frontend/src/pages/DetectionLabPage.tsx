@@ -68,6 +68,7 @@ export const DetectionLabPage: React.FC = () => {
 
   const fetchGovernance = async () => {
     setLoadingGovernance(true);
+    setError(null);
     try {
       const data = await api.getGovernanceBenchmarks();
       setGovernanceData(data);
@@ -97,6 +98,7 @@ export const DetectionLabPage: React.FC = () => {
       });
       setResults(res);
     } catch (err: any) {
+      setResults(null);
       setError(err.message || "Execution error in detection models");
     } finally {
       setRunning(false);
@@ -119,6 +121,11 @@ export const DetectionLabPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-taupe/20">
         <div>
@@ -195,6 +202,7 @@ export const DetectionLabPage: React.FC = () => {
                     Target Feature:
                   </label>
                   <select
+                    aria-label="IQR feature"
                     value={iqrFeature}
                     onChange={(e) => setIqrFeature(e.target.value)}
                     className="w-full p-2 rounded-lg bg-surface-subtle border border-taupe/30 text-charcoal focus:outline-none"
@@ -219,6 +227,7 @@ export const DetectionLabPage: React.FC = () => {
                     min="1.0"
                     max="3.5"
                     step="0.1"
+                    aria-label="IQR multiplier"
                     value={iqrMultiplier}
                     onChange={(e) =>
                       setIqrMultiplier(parseFloat(e.target.value))
@@ -265,6 +274,7 @@ export const DetectionLabPage: React.FC = () => {
                     min="0.005"
                     max="0.10"
                     step="0.005"
+                    aria-label="Contamination"
                     value={contamination}
                     onChange={(e) =>
                       setContamination(parseFloat(e.target.value))
@@ -338,6 +348,7 @@ export const DetectionLabPage: React.FC = () => {
                     min="2"
                     max="8"
                     step="1"
+                    aria-label="Hourly velocity threshold"
                     value={velocityThreshold}
                     onChange={(e) =>
                       setVelocityThreshold(parseInt(e.target.value))
@@ -358,6 +369,7 @@ export const DetectionLabPage: React.FC = () => {
                     min="2.0"
                     max="5.0"
                     step="0.2"
+                    aria-label="Spending deviation"
                     value={amountSigma}
                     onChange={(e) => setAmountSigma(parseFloat(e.target.value))}
                     className="w-full accent-accent cursor-pointer"
@@ -376,6 +388,7 @@ export const DetectionLabPage: React.FC = () => {
                     min="60"
                     max="600"
                     step="30"
+                    aria-label="Burst window in seconds"
                     value={shortWindowSec}
                     onChange={(e) =>
                       setShortWindowSec(parseInt(e.target.value))

@@ -12,9 +12,10 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Navbar } from "./components/Navbar";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginModal } from "./components/LoginModal";
-const modules = import.meta.glob<Record<string, React.ComponentType>>(
+const modules = import.meta.glob<Record<string, React.ComponentType>>([
   "./pages/*.tsx",
-);
+  "!./pages/LandingPage.tsx",
+]);
 const paths: Record<string, string> = {
   dashboard: "Dashboard",
   transactions: "Transactions",

@@ -53,9 +53,14 @@ export const SQLInsightsPage: React.FC = () => {
     }
   };
 
-  const handleCopySQL = () => {
+  const handleCopySQL = async () => {
     if (selectedQuery) {
-      navigator.clipboard.writeText(selectedQuery.sql);
+      try {
+        await navigator.clipboard.writeText(selectedQuery.sql);
+      } catch {
+        setError("Clipboard unavailable. Select and copy the SQL manually.");
+        return;
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -70,6 +75,11 @@ export const SQLInsightsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-taupe/20">
         <div>
@@ -87,7 +97,7 @@ export const SQLInsightsPage: React.FC = () => {
 
         <div className="flex items-center gap-2 text-xs font-mono bg-surface px-3 py-1.5 rounded-lg border border-taupe/20 text-charcoal">
           <Database className="w-4 h-4 text-accent" />
-          <span>PostgreSQL ANSI Compliant</span>
+          <span>Read-only catalogue</span>
         </div>
       </div>
 
@@ -98,9 +108,10 @@ export const SQLInsightsPage: React.FC = () => {
             <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-taupe" />
             <input
               type="text"
+              aria-label="Search queries"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter 20+ queries..."
+              placeholder="Filter queries…"
               className="w-full text-xs pl-8 pr-3 py-2 rounded-lg bg-surface-subtle border border-taupe/25 text-charcoal placeholder-taupe/60 focus:outline-none focus:border-accent"
             />
           </div>
@@ -111,8 +122,11 @@ export const SQLInsightsPage: React.FC = () => {
               return (
                 <button
                   key={q.id}
+                  disabled={executing}
                   onClick={() => {
                     setSelectedQuery(q);
+                    setCopied(false);
+                    setError(null);
                     setResult(null);
                   }}
                   className={`w-full text-left p-3 rounded-xl transition-all border ${

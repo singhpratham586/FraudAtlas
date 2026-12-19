@@ -32,7 +32,9 @@ export const AlertCenterPage: React.FC = () => {
   // Modal inspection
   const [selectedTxn, setSelectedTxn] = useState<Transaction | null>(null);
 
+  const requestId = React.useRef(0);
   const fetchAlerts = async () => {
+    const current = ++requestId.current;
     setLoading(true);
     setError(null);
     try {
@@ -47,17 +49,21 @@ export const AlertCenterPage: React.FC = () => {
         sortOrder: "desc",
       });
 
+      if (current !== requestId.current) return;
       setTransactions(res.transactions);
       setTotalAlerts(res.total);
     } catch (err: any) {
+      if (current !== requestId.current) return;
+      setTransactions([]);
       setError(err.message || "Failed to fetch alert triage queue.");
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAlerts();
+    const timer = window.setTimeout(fetchAlerts, search ? 240 : 0);
+    return () => window.clearTimeout(timer);
   }, [page, riskTier, reviewStatus, search]);
 
   const handleUpdate = (updated: Investigation) => {
@@ -74,6 +80,11 @@ export const AlertCenterPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-taupe/20">
         <div>
@@ -98,6 +109,7 @@ export const AlertCenterPage: React.FC = () => {
             <input
               type="text"
               placeholder="Filter by ID, User, or City..."
+              aria-label="Search alerts"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -110,6 +122,7 @@ export const AlertCenterPage: React.FC = () => {
           {/* Risk Level Filter */}
           <div className="flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-xl border border-taupe/20 text-xs shadow-soft">
             <select
+              aria-label="Alert risk tier"
               value={riskTier}
               onChange={(e) => {
                 setRiskTier(e.target.value);
@@ -132,6 +145,7 @@ export const AlertCenterPage: React.FC = () => {
           {/* Status Filter */}
           <div className="flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-xl border border-taupe/20 text-xs shadow-soft">
             <select
+              aria-label="Review status filter"
               value={reviewStatus}
               onChange={(e) => {
                 setReviewStatus(e.target.value);
@@ -202,7 +216,7 @@ export const AlertCenterPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-taupe/15">
-              {transactions.length === 0 && !loading && (
+              {transactions.length === 0 && !error && !loading && (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-taupe">
                     No active alerts matching selected criteria.

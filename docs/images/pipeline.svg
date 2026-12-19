@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 728" width="1200" height="728" role="img" aria-labelledby="title desc">
+<title id="title">FraudAtlas transaction risk pipeline</title>
+<desc id="desc">Synthetic ledger transactions, imported sheets and hypothetical inputs share one scoring engine. Three weighted detectors produce a review score. Only the reference ledger feeds alerts, investigations and audit events. File reports are isolated and scenarios are temporary.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#08182a"/><stop offset="1" stop-color="#040b16"/></linearGradient>
+  <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#42638c" opacity=".26"/></pattern>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="6.4" refY="4" orient="auto"><path d="M0 0 7 4 0 8Z" fill="#45d9e7"/></marker>
+  <style>
+    text{font:18px 'Segoe UI',Arial,sans-serif;fill:#b6c9de}
+    .title{font-size:34px;font-weight:700;fill:#f2f8ff;letter-spacing:-.9px}
+    .tag{font:700 15px 'Courier New',monospace;letter-spacing:1.6px;fill:#5ee9ef}
+    .label{font-size:20px;fill:#ecf5ff;font-weight:600}
+    .bold{font-size:22px;fill:#f2f7ff;font-weight:700}
+    .pct{font:700 19px 'Courier New',monospace;fill:#63e7ee}
+    .muted{font-size:16px;fill:#9bb2cc}
+    .wire{fill:none;stroke:#45d9e7;stroke-width:2.2;stroke-linejoin:round;marker-end:url(#arrow)}
+  </style>
+</defs>
+<rect width="1200" height="728" rx="24" fill="url(#bg)"/><rect width="1200" height="728" rx="24" fill="url(#grid)"/>
+<text x="38" y="45" class="tag" >FRAUDATLAS   /   DECISION SUPPORT</text>
+<text x="38" y="90" class="title" >From payment to investigation</text>
+<text x="1160" y="85" class="body" text-anchor="end">Synthetic data  ·  Human review</text>
+<path d="M38 114H1162" stroke="#27435e"/>
+<text x="38" y="154" class="tag" >01   INPUT</text>
+<text x="306" y="154" class="tag" >02   FEATURES</text>
+<text x="590" y="154" class="tag" >03   DETECTORS</text>
+<text x="933" y="154" class="tag" >04   ENSEMBLE</text>
+<rect x="38" y="178" width="228" height="220" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/>
+<g transform="translate(56 202)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></g><text x="91" y="221" class="label" >Synthetic ledger</text>
+<g transform="translate(56 269)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h10l6 6v14H4zM14 2v6h6M8 12h8M8 16h8"/></g><text x="91" y="288" class="label" >CSV or XLSX</text>
+<g transform="translate(56 336)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m5 0h5M3 12h3m5 0h10M3 18h10m5 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></g><text x="91" y="355" class="label" >What-if inputs</text>
+<path d="M56 253H248M56 320H248" stroke="#22394e"/>
+<rect x="306" y="178" width="244" height="220" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/>
+<text x="326" y="220" class="bold" >Validate inputs</text>
+<text x="326" y="253" class="body" >Amount, time and IDs</text>
+<path d="M326 272H529" stroke="#263f55"/>
+<text x="326" y="305" class="bold" >Build context</text>
+<text x="326" y="336" class="body" >Recent activity and</text>
+<text x="326" y="363" class="body" >prior spending</text>
+<path class="wire" d="M266 288H301"/><path class="wire" d="M550 288H585"/>
+<rect x="590" y="178" width="302" height="64" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(609 198)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12h4m12 0h4M2 9v6m20-6v6M6 5h12v14H6zM11 5v14"/></g><text x="649" y="217" class="label" >IQR</text><text x="872" y="217" class="pct" text-anchor="end">25%</text>
+<rect x="590" y="256" width="302" height="64" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(609 276)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 7v4m-6 5v-5h12v5"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="3" y="16" width="6" height="6" rx="1"/><rect x="15" y="16" width="6" height="6" rx="1"/></g><text x="649" y="295" class="label" >Isolation Forest</text><text x="872" y="295" class="pct" text-anchor="end">35%</text>
+<rect x="590" y="334" width="302" height="64" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(609 354)" fill="none" stroke="#5ce4ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M1 12h5l4-9 4 18 4-9h5"/></g><text x="649" y="373" class="label" >Time series</text><text x="872" y="373" class="pct" text-anchor="end">40%</text>
+<path fill="none" stroke="#45d9e7" stroke-width="2" d="M570 288V210H585M570 288V366H585M892 210H912V366H892"/>
+<path class="wire" d="M578 210H585M578 366H585M892 288H928"/>
+<rect x="933" y="178" width="229" height="220" rx="15" fill="#09212e" stroke="#237584" stroke-width="1.5"/>
+<text x="956" y="220" class="bold" >Risk score</text>
+<text x="956" y="270" style="font-size:44px;font-weight:700;fill:#fff">0–100</text>
+<path d="M958 297h57" stroke="#22d2b2" stroke-width="10"/><path d="M1019 297h44" stroke="#4a94ff" stroke-width="10"/><path d="M1067 297h33" stroke="#ffb959" stroke-width="10"/><path d="M1104 297h34" stroke="#ff536c" stroke-width="10"/>
+<text x="956" y="340" class="body" >Weighted score</text>
+<text x="956" y="367" class="body" >and flag minimums</text>
+<path class="wire" d="M1048 398V443H212V482"/><path class="wire" d="M600 443V482"/><path class="wire" d="M988 443V482"/>
+<circle cx="600" cy="443" r="4.4" fill="#5de7ec"/><circle cx="988" cy="443" r="4.4" fill="#5de7ec"/>
+<text x="38" y="451" class="tag" >05   OUTPUT</text>
+<rect x="38" y="488" width="348" height="140" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(59 511)" fill="none" stroke="#ff6882" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="m16 16 6 6M6 10l3 3 5-6"/></g><text x="98" y="532" class="bold" >Ledger review</text><text x="59" y="573" class="body" >Scores ≥ 60 enter Alerts.</text><text x="59" y="601" class="body" >Save notes and audit history.</text>
+<rect x="426" y="488" width="348" height="140" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(447 511)" fill="none" stroke="#5de7ec" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 2v19h19M8 15v-4m5 4V5m5 10V8"/></g><text x="486" y="532" class="bold" >File report</text><text x="447" y="573" class="body" >Inspect totals and top risks.</text><text x="447" y="601" class="body" >Save privately if registered.</text>
+<rect x="814" y="488" width="348" height="140" rx="15" fill="#0c192b" stroke="#263d54" stroke-width="1.5"/><g transform="translate(835 511)" fill="none" stroke="#9e99ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h7l5-6h6m-4-4 4 4-4 4m-7 2 5 6h6m-4-4 4 4-4 4"/></g><text x="874" y="532" class="bold" >Scenario result</text><text x="835" y="573" class="body" >Compare model signals.</text><text x="835" y="601" class="body" >The ledger stays unchanged.</text>
+<path d="M38 657H1162" stroke="#27435e"/>
+<text x="38" y="699" class="tag" >REFERENCE DATA</text>
+<text x="210" y="699" class="body" >4,000 training payments    /    2,000 calibration payments    /    Labels used only for evaluation</text>
+</svg>
