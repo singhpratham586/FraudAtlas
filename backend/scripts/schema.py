@@ -3,9 +3,14 @@
 from sqlalchemy import create_mock_engine
 from pathlib import Path
 from app.database import Base
+from app.models import Transaction
 from app.services.sql_library import SQL_QUERIES
 
-sql = Path("sql")
+sql = Path(__file__).resolve().parents[1] / "sql"
+if Transaction.__table__.metadata is not Base.metadata or len(Base.metadata.tables) < 9:
+    raise RuntimeError(
+        "Incomplete model registry. Refusing to overwrite the migration."
+    )
 ddl = [
     "CREATE ROLE atlas_api NOLOGIN;",
     "CREATE SCHEMA atlas;",
@@ -17,11 +22,24 @@ ddl = [
 
 
 def dump(statement, *args, **kwargs):
-    ddl.append(str(statement.compile(dialect=engine.dialect)).strip() + ";")
+    ddl.append(
+        "\n".join(
+            line.rstrip()
+            for line in str(statement.compile(dialect=engine.dialect))
+            .strip()
+            .splitlines()
+        )
+        + ";"
+    )
 
 
 engine = create_mock_engine("postgresql+psycopg://", dump)
 Base.metadata.create_all(engine, checkfirst=False)
+# SQLAlchemy stores indexes in a set. Emit them after their tables in stable order.
+indexes = sorted(
+    stmt for stmt in ddl if stmt.startswith(("CREATE INDEX", "CREATE UNIQUE INDEX"))
+)
+ddl = [stmt for stmt in ddl if stmt not in indexes] + indexes
 ddl.append("""CREATE FUNCTION atlas_round(double precision, integer) RETURNS numeric
 LANGUAGE SQL IMMUTABLE STRICT SET search_path = pg_catalog AS 'SELECT round($1::numeric,$2)';
 REVOKE ALL ON FUNCTION atlas_round(double precision,integer) FROM PUBLIC;

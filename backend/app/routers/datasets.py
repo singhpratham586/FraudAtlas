@@ -104,7 +104,7 @@ def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
         # 3. Execute detection pipeline & aggregate dashboard visualizations
         eval_result = evaluate_sheet_dataframe(clean_df, req.filename)
 
-        # 4. Optionally persist to SQLite/PostgreSQL
+        # 4. Build a private report without replacing the reference ledger
         report = EvaluateSheetResponse(
             status="success",
             filename=req.filename,
@@ -130,7 +130,7 @@ def evaluate_sheet(req: EvaluateSheetRequest, db: Session = Depends(get_db)):
 @router.get("/sample-sheet")
 def download_sample_sheet(db: Session = Depends(get_db)):
     """
-    Returns 50 real transactions from the database formatted as CSV
+    Returns 50 synthetic transactions from the database formatted as CSV
     for analysts to download and test dropping into the evaluation drop box.
     """
     txns = db.query(Transaction).order_by(Transaction.timestamp.desc()).limit(50).all()
