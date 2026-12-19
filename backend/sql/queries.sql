@@ -33,7 +33,7 @@ SELECT
     COUNT(*) AS txn_count,
     ROUND(SUM(amount), 2) AS total_amount_inr,
     ROUND(AVG(amount), 2) AS avg_ticket_inr,
-    SUM(CASE WHEN CAST(SUBSTR(timestamp, 12, 2) AS INTEGER) BETWEEN 1 AND 5 THEN 1 ELSE 0 END) AS is_graveyard_hour
+    SUM(CASE WHEN CAST(SUBSTR(timestamp, 12, 2) AS INTEGER) BETWEEN 1 AND 5 THEN 1 ELSE 0 END) AS night_window_count
 FROM transactions
 GROUP BY hour_of_day
 ORDER BY hour_of_day ASC;
@@ -60,11 +60,11 @@ WITH ranked_txns AS (
     FROM transactions
 )
 SELECT 
-    ROUND(MAX(CASE WHEN row_num = CAST(0.25 * total_count AS INT) THEN amount END), 2) AS p25_q1,
-    ROUND(MAX(CASE WHEN row_num = CAST(0.50 * total_count AS INT) THEN amount END), 2) AS p50_median,
-    ROUND(MAX(CASE WHEN row_num = CAST(0.75 * total_count AS INT) THEN amount END), 2) AS p75_q3,
-    ROUND(MAX(CASE WHEN row_num = CAST(0.95 * total_count AS INT) THEN amount END), 2) AS p95,
-    ROUND(MAX(CASE WHEN row_num = CAST(0.99 * total_count AS INT) THEN amount END), 2) AS p99
+    ROUND(MAX(CASE WHEN row_num = ((25 * total_count + 99) / 100) THEN amount END), 2) AS p25_q1,
+    ROUND(MAX(CASE WHEN row_num = ((50 * total_count + 99) / 100) THEN amount END), 2) AS p50_median,
+    ROUND(MAX(CASE WHEN row_num = ((75 * total_count + 99) / 100) THEN amount END), 2) AS p75_q3,
+    ROUND(MAX(CASE WHEN row_num = ((95 * total_count + 99) / 100) THEN amount END), 2) AS p95,
+    ROUND(MAX(CASE WHEN row_num = ((99 * total_count + 99) / 100) THEN amount END), 2) AS p99
 FROM ranked_txns;
 
 -- 7. High-Frequency Transacting Accounts (Velocity Profiling)
@@ -205,16 +205,16 @@ ORDER BY flagged_exposure_inr DESC;
 
 -- 17. Investigation Queue Status & Operational Workload
 SELECT 
-    i.review_status,
-    COUNT(i.id) AS alert_count,
+    COALESCE(i.review_status,'New') AS review_status,
+    COUNT(*) AS alert_count,
     ROUND(SUM(t.amount), 2) AS value_under_review_inr,
     ROUND(AVG(d.ensemble_risk_score), 2) AS avg_queue_risk_score,
     SUM(CASE WHEN d.risk_level = 'CRITICAL' THEN 1 ELSE 0 END) AS critical_priority_cases
-FROM investigations i
-JOIN transactions t ON i.transaction_id = t.id
+FROM transactions t
 JOIN detection_results d ON t.id = d.transaction_id
-WHERE i.analyst_id = :actor
-GROUP BY i.review_status
+LEFT JOIN investigations i ON i.transaction_id = t.id AND i.analyst_id = :actor
+WHERE d.ensemble_risk_score >= 60
+GROUP BY COALESCE(i.review_status,'New')
 ORDER BY alert_count DESC;
 
 -- 18. False Positive Analysis: Legitimate High-Value Spenders
@@ -260,7 +260,7 @@ WITH period_partitioned AS (
         CASE 
             WHEN timestamp < (SELECT datetime(MIN(timestamp), '+17 days') FROM transactions) 
             THEN 'Period 1 (Initial 17 Days)'
-            ELSE 'Period 2 (Subsequent 17 Days)'
+            ELSE 'Period 2 (Remaining Days)'
         END AS observation_period
     FROM transactions
 )
@@ -312,13 +312,15 @@ LIMIT 15;
 
 -- 24. Investigation Queue Resolution Status & Workload Distribution
 SELECT 
-    review_status,
+    COALESCE(i.review_status,'New') AS review_status,
     COUNT(*) AS total_cases,
-    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM investigations WHERE analyst_id = :actor), 2) AS workload_distribution_pct,
-    COUNT(analyst_notes) AS cases_with_notes,
+    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM detection_results WHERE ensemble_risk_score >= 60), 2) AS workload_distribution_pct,
+    COUNT(NULLIF(analyst_notes,'')) AS cases_with_notes,
     COUNT(DISTINCT analyst_id) AS active_investigators
-FROM investigations WHERE analyst_id = :actor
-GROUP BY review_status
+FROM detection_results d
+LEFT JOIN investigations i ON d.transaction_id = i.transaction_id AND i.analyst_id = :actor
+WHERE d.ensemble_risk_score >= 60
+GROUP BY COALESCE(i.review_status,'New')
 ORDER BY total_cases DESC;
 
 -- 25. Sender Account Spend Velocity & Micro-Probe Drain Clusters

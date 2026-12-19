@@ -41,8 +41,14 @@ async def protect(request: Request, call_next):
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
         if request.headers.get("X-FraudAtlas") != "1":
             return JSONResponse({"detail": "Missing same-origin request header."}, 403)
-        if int(request.headers.get("content-length", "0")) > 3000000:
+        length = request.headers.get("content-length", "0")
+        if not length.isdecimal() or len(length) > 10 or int(length) > 3000000:
             return JSONResponse({"detail": "Upload too large."}, 413)
+        if (
+            "content-length" not in request.headers
+            or "transfer-encoding" in request.headers
+        ):
+            return JSONResponse({"detail": "A bounded request body is required."}, 411)
     try:
         response = await call_next(request)
     except Exception as error:

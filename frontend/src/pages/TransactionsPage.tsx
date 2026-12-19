@@ -1,11 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown,
-  ShieldAlert, CheckCircle2, AlertTriangle, Eye, RotateCcw
-} from 'lucide-react';
-import { api } from '../services/api';
-import { Transaction, Investigation } from '../types';
-import { TransactionModal } from '../components/TransactionModal';
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  Eye,
+  RotateCcw,
+} from "lucide-react";
+import { api } from "../services/api";
+import { Transaction, Investigation } from "../types";
+import { TransactionModal } from "../components/TransactionModal";
 
 export const TransactionsPage: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -16,12 +24,12 @@ export const TransactionsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters & Search
-  const [search, setSearch] = useState<string>('');
-  const [category, setCategory] = useState<string>('all');
-  const [riskLevel, setRiskLevel] = useState<string>('all');
-  const [reviewStatus, setReviewStatus] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<string>('timestamp');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [search, setSearch] = useState<string>("");
+  const [category, setCategory] = useState<string>("all");
+  const [riskLevel, setRiskLevel] = useState<string>("all");
+  const [reviewStatus, setReviewStatus] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("timestamp");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   // Modal inspection
   const [selectedTxn, setSelectedTxn] = useState<Transaction | null>(null);
@@ -44,7 +52,7 @@ export const TransactionsPage: React.FC = () => {
       setTotal(res.total);
       setTotalPages(res.total_pages);
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch transactions');
+      setError(err.message || "Failed to fetch transactions");
     } finally {
       setLoading(false);
     }
@@ -56,15 +64,16 @@ export const TransactionsPage: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if(page===1) fetchTransactions(); else setPage(1);
+    if (page === 1) fetchTransactions();
+    else setPage(1);
   };
 
   const handleSort = (column: string) => {
     if (sortBy === column) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
       setSortBy(column);
-      setSortOrder('desc');
+      setSortOrder("desc");
     }
     setPage(1);
   };
@@ -75,34 +84,34 @@ export const TransactionsPage: React.FC = () => {
       const updated = { ...selectedTxn, investigation: updatedInv };
       setSelectedTxn(updated);
       setTransactions((prev) =>
-        prev.map((t) => (t.id === updated.id ? updated : t))
+        prev.map((t) => (t.id === updated.id ? updated : t)),
       );
     }
   };
 
   const getRiskBadge = (level: string) => {
     switch (level) {
-      case 'CRITICAL':
-        return 'bg-alert/15 text-alert border-alert/30';
-      case 'HIGH':
-        return 'bg-accent/15 text-accent-dark border-accent/30';
-      case 'MEDIUM':
-        return 'bg-taupe/20 text-charcoal border-taupe/30';
+      case "CRITICAL":
+        return "bg-alert/15 text-alert border-alert/30";
+      case "HIGH":
+        return "bg-accent/15 text-accent-dark border-accent/30";
+      case "MEDIUM":
+        return "bg-taupe/20 text-charcoal border-taupe/30";
       default:
-        return 'bg-sage/15 text-sage border-sage/30';
+        return "bg-sage/15 text-sage border-sage/30";
     }
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'Escalated':
-        return 'bg-alert text-white';
-      case 'Under Review':
-        return 'bg-accent text-white';
-      case 'Reviewed':
-        return 'bg-sage text-white';
+      case "Escalated":
+        return "bg-alert text-white";
+      case "Under Review":
+        return "bg-accent text-white";
+      case "Reviewed":
+        return "bg-sage text-white";
       default:
-        return 'bg-surface border border-taupe/30 text-charcoal';
+        return "bg-surface border border-taupe/30 text-charcoal";
     }
   };
 
@@ -115,22 +124,33 @@ export const TransactionsPage: React.FC = () => {
             FORENSIC WORKBENCH
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Transaction Risk Explorer
+            Transaction explorer
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Sort, filter, and investigate suspicious payment anomalies with persistent case notes.
+            Sort, filter, and investigate suspicious payment anomalies with
+            persistent case notes.
           </p>
         </div>
 
         <div className="text-xs font-mono text-taupe bg-surface px-3 py-1.5 rounded-lg border border-taupe/20">
-          Showing <span className="font-bold text-text-main">{transactions.length}</span> of{' '}
-          <span className="font-bold text-text-main">{total.toLocaleString('en-IN')}</span> records
+          Showing{" "}
+          <span className="font-bold text-text-main">
+            {transactions.length}
+          </span>{" "}
+          of{" "}
+          <span className="font-bold text-text-main">
+            {total.toLocaleString("en-IN")}
+          </span>{" "}
+          records
         </div>
       </div>
 
       {/* Filter & Search Bar */}
       <div className="p-4 rounded-xl bg-surface border border-taupe/20 shadow-soft space-y-3">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row items-center gap-2.5">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-col sm:flex-row items-center gap-2.5"
+        >
           <div className="relative flex-1 w-full">
             <Search className="w-4 h-4 absolute left-3 top-3 text-taupe" />
             <input
@@ -200,16 +220,20 @@ export const TransactionsPage: React.FC = () => {
             <option value="New">New</option>
             <option value="Under Review">Under Review</option>
             <option value="Reviewed">Reviewed</option>
-            <option value="Escalated">Escalated</option><option value="Closed">Closed</option>
+            <option value="Escalated">Escalated</option>
+            <option value="Closed">Closed</option>
           </select>
 
-          {(search || category !== 'all' || riskLevel !== 'all' || reviewStatus !== 'all') && (
+          {(search ||
+            category !== "all" ||
+            riskLevel !== "all" ||
+            reviewStatus !== "all") && (
             <button
               onClick={() => {
-                setSearch('');
-                setCategory('all');
-                setRiskLevel('all');
-                setReviewStatus('all');
+                setSearch("");
+                setCategory("all");
+                setRiskLevel("all");
+                setReviewStatus("all");
                 setPage(1);
               }}
               className="flex items-center gap-1 p-2 rounded-lg text-taupe hover:text-text-main transition-colors ml-auto"
@@ -228,7 +252,10 @@ export const TransactionsPage: React.FC = () => {
             <thead>
               <tr className="bg-surface-subtle border-b border-taupe/20 text-[11px] font-mono uppercase tracking-wider text-taupe">
                 <th className="py-3 px-4">Transaction ID</th>
-                <th className="py-3 px-4 cursor-pointer hover:text-text-main" onClick={() => handleSort('timestamp')}>
+                <th
+                  className="py-3 px-4 cursor-pointer hover:text-text-main"
+                  onClick={() => handleSort("timestamp")}
+                >
                   <div className="flex items-center gap-1">
                     <span>Timestamp</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -236,14 +263,20 @@ export const TransactionsPage: React.FC = () => {
                 </th>
                 <th className="py-3 px-4">Sender</th>
                 <th className="py-3 px-4">Receiver</th>
-                <th className="py-3 px-4 cursor-pointer hover:text-text-main text-right" onClick={() => handleSort('amount')}>
+                <th
+                  className="py-3 px-4 cursor-pointer hover:text-text-main text-right"
+                  onClick={() => handleSort("amount")}
+                >
                   <div className="flex items-center justify-end gap-1">
                     <span>Amount (INR)</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
                 <th className="py-3 px-4">Merchant Category</th>
-                <th className="py-3 px-4 cursor-pointer hover:text-text-main text-center" onClick={() => handleSort('ensemble_risk_score')}>
+                <th
+                  className="py-3 px-4 cursor-pointer hover:text-text-main text-center"
+                  onClick={() => handleSort("ensemble_risk_score")}
+                >
                   <div className="flex items-center justify-center gap-1">
                     <span>Risk Score</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -257,21 +290,27 @@ export const TransactionsPage: React.FC = () => {
             <tbody className="divide-y divide-taupe/15 text-xs text-charcoal">
               {loading && transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-taupe font-mono">
+                  <td
+                    colSpan={10}
+                    className="py-12 text-center text-taupe font-mono"
+                  >
                     Loading transactions from PostgreSQL...
                   </td>
                 </tr>
               ) : transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-taupe font-mono">
+                  <td
+                    colSpan={10}
+                    className="py-12 text-center text-taupe font-mono"
+                  >
                     No transactions matched the selected filters.
                   </td>
                 </tr>
               ) : (
                 transactions.map((txn) => {
-                  const risk = txn.detection?.risk_level || 'LOW';
+                  const risk = txn.detection?.risk_level || "LOW";
                   const score = txn.detection?.ensemble_risk_score || 0;
-                  const status = txn.investigation?.review_status || 'New';
+                  const status = txn.investigation?.review_status || "New";
 
                   return (
                     <tr
@@ -283,50 +322,72 @@ export const TransactionsPage: React.FC = () => {
                         {txn.id.slice(0, 16)}...
                       </td>
                       <td className="py-3 px-4 text-taupe font-mono">
-                        {txn.timestamp.replace('T', ' ').slice(0, 19)}
+                        {txn.timestamp.replace("T", " ").slice(0, 19)}
                       </td>
                       <td className="py-3 px-4 font-medium text-text-main">
                         <div>{txn.sender_name}</div>
-                        <span className="text-[10px] text-taupe font-mono">{txn.location_city}</span>
+                        <span className="text-[10px] text-taupe font-mono">
+                          {txn.location_city}
+                        </span>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-medium text-text-main">{txn.receiver_name}</div>
-                        <span className="text-[10px] text-taupe font-mono uppercase">{txn.channel}</span>
+                        <div className="font-medium text-text-main">
+                          {txn.receiver_name}
+                        </div>
+                        <span className="text-[10px] text-taupe font-mono uppercase">
+                          {txn.channel}
+                        </span>
                       </td>
                       <td className="py-3 px-4 font-tabular font-bold text-right text-text-main">
-                        ₹{txn.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹
+                        {txn.amount.toLocaleString("en-IN", {
+                          minimumFractionDigits: 2,
+                        })}
                       </td>
                       <td className="py-3 px-4">
                         <span className="px-2 py-0.5 rounded text-[11px] bg-taupe/10 text-charcoal">
-                          {txn.merchant_category.replace('_', ' ')}
+                          {txn.merchant_category.replace("_", " ")}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getRiskBadge(risk)}`}>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getRiskBadge(risk)}`}
+                        >
                           {score.toFixed(0)} ({risk})
                         </span>
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex gap-1">
                           {txn.detection?.iqr_flag && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-accent/15 text-accent-dark font-bold" title="IQR Outlier">
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-accent/15 text-accent-dark font-bold"
+                              title="IQR Outlier"
+                            >
                               IQR
                             </span>
                           )}
                           {txn.detection?.iforest_flag && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-charcoal text-white font-bold" title="Isolation Forest Anomaly">
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-charcoal text-white font-bold"
+                              title="Isolation Forest Anomaly"
+                            >
                               IFO
                             </span>
                           )}
                           {txn.detection?.timeseries_flag && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-alert/20 text-alert font-bold" title="Time-Series Velocity">
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-alert/20 text-alert font-bold"
+                              title="Time-Series Velocity"
+                            >
                               TS
                             </span>
                           )}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${getStatusBadge(status)}`}>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${getStatusBadge(status)}`}
+                        >
                           {status}
                         </span>
                       </td>
@@ -353,7 +414,7 @@ export const TransactionsPage: React.FC = () => {
         {/* Pagination Bar */}
         <div className="p-4 bg-surface-subtle border-t border-taupe/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-taupe font-mono">
           <div>
-            Page <span className="font-bold text-text-main">{page}</span> of{' '}
+            Page <span className="font-bold text-text-main">{page}</span> of{" "}
             <span className="font-bold text-text-main">{totalPages}</span>
           </div>
 

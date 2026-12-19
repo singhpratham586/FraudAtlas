@@ -2,6 +2,7 @@ import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from app.database import get_db
 from app.models.transaction import Investigation, Transaction
 from app.models.audit import AuditEvent
@@ -38,12 +39,13 @@ def update_transaction_investigation(
         )
 
     actor = db.info["actor"]
-    txn = (
-        db.query(Transaction)
-        .filter(Transaction.id == transaction_id)
-        .with_for_update()
-        .first()
-    )
+    # Serialize parallel first writes without granting UPDATE on source payments.
+    if db.bind.dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": actor + ":" + transaction_id},
+        )
+    txn = db.query(Transaction).filter(Transaction.id == transaction_id).first()
     if not txn:
         raise HTTPException(
             status_code=404, detail=f"Transaction '{transaction_id}' not found."

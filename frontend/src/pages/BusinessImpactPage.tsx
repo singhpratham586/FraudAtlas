@@ -1,30 +1,47 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, Legend
-} from 'recharts';
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  Legend,
+} from "recharts";
 import {
-  TrendingUp, DollarSign, Calculator, AlertCircle, CheckCircle2,
-  Sliders, ShieldAlert, ArrowRight, HelpCircle
-} from 'lucide-react';
-import { api } from '../services/api';
-import { BusinessImpactSimResponse } from '../types';
-import { useTheme } from '../context/ThemeContext';
+  TrendingUp,
+  DollarSign,
+  Calculator,
+  AlertCircle,
+  CheckCircle2,
+  Sliders,
+  ShieldAlert,
+  ArrowRight,
+  HelpCircle,
+} from "lucide-react";
+import { api } from "../services/api";
+import { BusinessImpactSimResponse } from "../types";
+import { useTheme } from "../context/ThemeContext";
 
 export const BusinessImpactPage: React.FC = () => {
   const { theme } = useTheme();
   // Scenario Hyperparameters
   const [costPerInvestigation, setCostPerInvestigation] = useState<number>(350);
   const [lossRecoveryRate, setLossRecoveryRate] = useState<number>(85);
-  const [unmitigatedMultiplier, setUnmitigatedMultiplier] = useState<number>(1.2);
+  const [unmitigatedMultiplier, setUnmitigatedMultiplier] =
+    useState<number>(1.2);
   const [riskThreshold, setRiskThreshold] = useState<number>(60);
-  const [selectedModel, setSelectedModel] = useState<string>('ensemble');
+  const [selectedModel, setSelectedModel] = useState<string>("ensemble");
 
-  const [simData, setSimData] = useState<BusinessImpactSimResponse | null>(null);
+  const [simData, setSimData] = useState<BusinessImpactSimResponse | null>(
+    null,
+  );
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const runSimulation = async () => {
+  const latest = React.useRef(0);
+  const runSimulation = async (id: number) => {
     setLoading(true);
     setError(null);
     try {
@@ -35,17 +52,26 @@ export const BusinessImpactPage: React.FC = () => {
         risk_score_threshold: riskThreshold,
         selected_model: selectedModel,
       });
-      setSimData(res);
+      if (id === latest.current) setSimData(res);
     } catch (err: any) {
-      setError(err.message || 'Simulation execution failed');
+      if (id === latest.current)
+        setError(err.message || "Simulation execution failed");
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    runSimulation();
-  }, [costPerInvestigation, lossRecoveryRate, unmitigatedMultiplier, riskThreshold, selectedModel]);
+    const id = ++latest.current;
+    const timer = setTimeout(() => runSimulation(id), 280);
+    return () => clearTimeout(timer);
+  }, [
+    costPerInvestigation,
+    lossRecoveryRate,
+    unmitigatedMultiplier,
+    riskThreshold,
+    selectedModel,
+  ]);
 
   return (
     <div className="space-y-8">
@@ -56,10 +82,11 @@ export const BusinessImpactPage: React.FC = () => {
             FINANCIAL DECISION SUPPORT
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Business Impact & Cost-Sensitivity Analysis
+            Business impact
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Simulate operational triage workload, averted fraud losses, and net economic benefit across alert thresholds.
+            Simulate operational triage workload, averted fraud losses, and net
+            economic benefit across alert thresholds.
           </p>
         </div>
 
@@ -76,7 +103,9 @@ export const BusinessImpactPage: React.FC = () => {
             <Sliders className="w-4 h-4 text-accent" />
             Hypothetical Operational & Financial Assumptions
           </h3>
-          <span className="text-[11px] font-mono text-taupe">Interactive Parameters</span>
+          <span className="text-[11px] font-mono text-taupe">
+            Interactive Parameters
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
@@ -84,7 +113,9 @@ export const BusinessImpactPage: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex justify-between">
               <span className="text-taupe">Cost per Investigation:</span>
-              <span className="font-mono font-bold text-text-main">₹{costPerInvestigation}</span>
+              <span className="font-mono font-bold text-text-main">
+                ₹{costPerInvestigation}
+              </span>
             </div>
             <input
               type="range"
@@ -92,17 +123,23 @@ export const BusinessImpactPage: React.FC = () => {
               max="1500"
               step="50"
               value={costPerInvestigation}
-              onChange={(e) => setCostPerInvestigation(parseFloat(e.target.value))}
+              onChange={(e) =>
+                setCostPerInvestigation(parseFloat(e.target.value))
+              }
               className="w-full accent-accent cursor-pointer"
             />
-            <p className="text-[10px] text-taupe leading-tight">Analyst wage, tooling, manual outreach</p>
+            <p className="text-[10px] text-taupe leading-tight">
+              Analyst wage, tooling, manual outreach
+            </p>
           </div>
 
           {/* Slider 2: Recovery Rate */}
           <div className="space-y-1.5">
             <div className="flex justify-between">
               <span className="text-taupe">Loss Recovery Rate:</span>
-              <span className="font-mono font-bold text-text-main">{lossRecoveryRate}%</span>
+              <span className="font-mono font-bold text-text-main">
+                {lossRecoveryRate}%
+              </span>
             </div>
             <input
               type="range"
@@ -113,14 +150,18 @@ export const BusinessImpactPage: React.FC = () => {
               onChange={(e) => setLossRecoveryRate(parseFloat(e.target.value))}
               className="w-full accent-accent cursor-pointer"
             />
-            <p className="text-[10px] text-taupe leading-tight">Percentage of loss averted if caught prior to settlement</p>
+            <p className="text-[10px] text-taupe leading-tight">
+              Percentage of loss averted if caught prior to settlement
+            </p>
           </div>
 
           {/* Slider 3: Unmitigated Multiplier */}
           <div className="space-y-1.5">
             <div className="flex justify-between">
               <span className="text-taupe">Missed Fraud Multiplier:</span>
-              <span className="font-mono font-bold text-text-main">{unmitigatedMultiplier.toFixed(1)}x</span>
+              <span className="font-mono font-bold text-text-main">
+                {unmitigatedMultiplier.toFixed(1)}x
+              </span>
             </div>
             <input
               type="range"
@@ -128,17 +169,23 @@ export const BusinessImpactPage: React.FC = () => {
               max="2.5"
               step="0.1"
               value={unmitigatedMultiplier}
-              onChange={(e) => setUnmitigatedMultiplier(parseFloat(e.target.value))}
+              onChange={(e) =>
+                setUnmitigatedMultiplier(parseFloat(e.target.value))
+              }
               className="w-full accent-accent cursor-pointer"
             />
-            <p className="text-[10px] text-taupe leading-tight">Chargeback fees, operational overhead, customer churn</p>
+            <p className="text-[10px] text-taupe leading-tight">
+              Chargeback fees, operational overhead, customer churn
+            </p>
           </div>
 
           {/* Slider 4: Risk Threshold */}
           <div className="space-y-1.5">
             <div className="flex justify-between">
               <span className="text-taupe">Risk Alert Threshold:</span>
-              <span className="font-mono font-bold text-accent-dark">&ge; {riskThreshold} Score</span>
+              <span className="font-mono font-bold text-accent-dark">
+                &ge; {riskThreshold} Score
+              </span>
             </div>
             <input
               type="range"
@@ -149,7 +196,9 @@ export const BusinessImpactPage: React.FC = () => {
               onChange={(e) => setRiskThreshold(parseFloat(e.target.value))}
               className="w-full accent-accent cursor-pointer"
             />
-            <p className="text-[10px] text-taupe leading-tight">Minimum score required to trigger an analyst alert</p>
+            <p className="text-[10px] text-taupe leading-tight">
+              Minimum score required to trigger an analyst alert
+            </p>
           </div>
         </div>
       </div>
@@ -166,7 +215,8 @@ export const BusinessImpactPage: React.FC = () => {
               {simData.investigation_workload_alerts.toLocaleString()}
             </div>
             <p className="text-[11px] text-taupe">
-              {simData.true_positives} True Positives • {simData.false_positives} False Alarms
+              {simData.true_positives} True Positives •{" "}
+              {simData.false_positives} False Alarms
             </p>
           </div>
 
@@ -179,7 +229,12 @@ export const BusinessImpactPage: React.FC = () => {
               ₹{(simData.estimated_loss_avoided / 100000).toFixed(2)}L
             </div>
             <p className="text-[11px] text-taupe">
-              {((simData.estimated_loss_avoided / Math.max(1, simData.simulated_fraud_amount_total)) * 100).toFixed(1)}% of total simulated fraud
+              {(
+                (simData.estimated_loss_avoided /
+                  Math.max(1, simData.simulated_fraud_amount_total)) *
+                100
+              ).toFixed(1)}
+              % of total simulated fraud
             </p>
           </div>
 
@@ -192,7 +247,8 @@ export const BusinessImpactPage: React.FC = () => {
               ₹{(simData.total_investigation_cost / 100000).toFixed(2)}L
             </div>
             <p className="text-[11px] text-taupe">
-              ₹{costPerInvestigation} × {simData.investigation_workload_alerts} alerts
+              ₹{costPerInvestigation} × {simData.investigation_workload_alerts}{" "}
+              alerts
             </p>
           </div>
 
@@ -216,10 +272,11 @@ export const BusinessImpactPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-taupe/20">
           <div>
             <h3 className="font-bold text-base text-text-main">
-              Threshold Trade-off Curve: Recall vs Investigation Workload vs Net Benefit
+              Precision, recall and review workload
             </h3>
             <p className="text-xs text-taupe">
-              Evaluating the optimal operational cut-off point where marginal fraud capture exceeds false alarm triage cost
+              Evaluating the optimal operational cut-off point where marginal
+              fraud capture exceeds false alarm triage cost
             </p>
           </div>
           <span className="text-[11px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded">
@@ -229,29 +286,87 @@ export const BusinessImpactPage: React.FC = () => {
 
         <div className="h-80 w-full pt-4">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={simData?.tradeoff_curve || []} margin={{ top: 10, right: 20, left: -10, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#2A2622' : '#A99B89'} opacity={0.25} />
+            <LineChart
+              data={simData?.tradeoff_curve || []}
+              margin={{ top: 10, right: 20, left: -10, bottom: 20 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={theme === "dark" ? "#2A2622" : "#A99B89"}
+                opacity={0.25}
+              />
               <XAxis
                 dataKey="threshold"
-                tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }}
-                label={{ value: 'Risk Score Threshold', position: 'insideBottom', offset: -10, fontSize: 11, fill: theme === 'dark' ? '#93a9c4' : '#536885' }}
-              />
-              <YAxis yAxisId="left" tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: theme === 'dark' ? '#93a9c4' : '#536885' }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: theme === 'dark' ? '#181614' : '#ffffff',
-                  borderColor: theme === 'dark' ? '#38322B' : '#A99B89',
-                  color: theme === 'dark' ? '#F7F2EB' : '#171512',
-                  borderRadius: '8px',
-                  fontSize: '11px',
-                  boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.3)',
+                tick={{
+                  fontSize: 10,
+                  fill: theme === "dark" ? "#93a9c4" : "#536885",
+                }}
+                label={{
+                  value: "Risk Score Threshold",
+                  position: "insideBottom",
+                  offset: -10,
+                  fontSize: 11,
+                  fill: theme === "dark" ? "#93a9c4" : "#536885",
                 }}
               />
-              <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px' }} />
-              <Line yAxisId="left" type="monotone" dataKey="recall" name="Recall (%)" stroke="#26d9af" strokeWidth={2.5} dot={false} />
-              <Line yAxisId="left" type="monotone" dataKey="precision" name="Precision (%)" stroke={theme === 'dark' ? '#E3D9CC' : '#292520'} strokeWidth={2} dot={false} />
-              <Line yAxisId="right" type="monotone" dataKey="alert_volume" name="Alert Workload (Count)" stroke="#38d8ec" strokeWidth={2} dot={false} strokeDasharray="3 3" />
+              <YAxis
+                yAxisId="left"
+                tick={{
+                  fontSize: 10,
+                  fill: theme === "dark" ? "#93a9c4" : "#536885",
+                }}
+              />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                tick={{
+                  fontSize: 10,
+                  fill: theme === "dark" ? "#93a9c4" : "#536885",
+                }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: theme === "dark" ? "#181614" : "#ffffff",
+                  borderColor: theme === "dark" ? "#38322B" : "#A99B89",
+                  color: theme === "dark" ? "#F7F2EB" : "#171512",
+                  borderRadius: "8px",
+                  fontSize: "11px",
+                  boxShadow: "0 8px 24px -4px rgba(0, 0, 0, 0.3)",
+                }}
+              />
+              <Legend
+                verticalAlign="top"
+                height={36}
+                wrapperStyle={{ fontSize: "11px" }}
+              />
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="recall"
+                name="Recall (%)"
+                stroke="#26d9af"
+                strokeWidth={2.5}
+                dot={false}
+              />
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="precision"
+                name="Precision (%)"
+                stroke={theme === "dark" ? "#E3D9CC" : "#292520"}
+                strokeWidth={2}
+                dot={false}
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="alert_volume"
+                name="Alert Workload (Count)"
+                stroke="#38d8ec"
+                strokeWidth={2}
+                dot={false}
+                strokeDasharray="3 3"
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -264,10 +379,14 @@ export const BusinessImpactPage: React.FC = () => {
           Transparent Economic Formula
         </h4>
         <p className="font-mono text-[11px] text-charcoal bg-surface-subtle p-3 rounded-lg border border-taupe/20">
-          Estimated Net Benefit = (Detected Fraud Value × Recovery Rate) - (Total Alerts × Cost per Investigation) - (Missed Fraud Value × Unmitigated Multiplier)
+          Estimated Net Benefit = (Detected Fraud Value × Recovery Rate) -
+          (Total Alerts × Cost per Investigation) - (Missed Fraud Value ×
+          Unmitigated Multiplier)
         </p>
         <p className="text-[11px] text-taupe">
-          *Note: Financial outputs are illustrative scenario simulations calibrated on synthetic distributions to support executive triage decisions.
+          *Note: Financial outputs are illustrative scenario simulations
+          calibrated on synthetic distributions to support executive triage
+          decisions.
         </p>
       </div>
     </div>

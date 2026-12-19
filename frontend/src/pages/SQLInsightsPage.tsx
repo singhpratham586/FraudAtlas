@@ -1,11 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  Database, Play, CheckCircle2, Clock, Terminal, ChevronRight,
-  ExternalLink, Search, Copy, Check
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { api } from '../services/api';
-import { SQLQueryItem, SQLQueryResult } from '../types';
+  Database,
+  Play,
+  CheckCircle2,
+  Clock,
+  Terminal,
+  ChevronRight,
+  ExternalLink,
+  Search,
+  Copy,
+  Check,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { api } from "../services/api";
+import { SQLQueryItem, SQLQueryResult } from "../types";
 
 export const SQLInsightsPage: React.FC = () => {
   const [queries, setQueries] = useState<SQLQueryItem[]>([]);
@@ -14,7 +22,7 @@ export const SQLInsightsPage: React.FC = () => {
   const [executing, setExecuting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
-  const [search, setSearch] = useState<string>('');
+  const [search, setSearch] = useState<string>("");
 
   useEffect(() => {
     const fetchQueries = async () => {
@@ -25,7 +33,7 @@ export const SQLInsightsPage: React.FC = () => {
           setSelectedQuery(qList[0]);
         }
       } catch (err: any) {
-        setError('Failed to load SQL query catalog');
+        setError("Failed to load SQL query catalog");
       }
     };
     fetchQueries();
@@ -39,7 +47,7 @@ export const SQLInsightsPage: React.FC = () => {
       const res = await api.executeSQLQuery(queryId);
       setResult(res);
     } catch (err: any) {
-      setError(err.message || 'Execution error');
+      setError(err.message || "Execution error");
     } finally {
       setExecuting(false);
     }
@@ -57,7 +65,7 @@ export const SQLInsightsPage: React.FC = () => {
     (q) =>
       q.title.toLowerCase().includes(search.toLowerCase()) ||
       q.business_question.toLowerCase().includes(search.toLowerCase()) ||
-      q.category.toLowerCase().includes(search.toLowerCase())
+      q.category.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -72,7 +80,8 @@ export const SQLInsightsPage: React.FC = () => {
             SQL insights
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Explore the 26 approved queries. Only your own review history is included.
+            Explore the 26 approved queries. Only your own review history is
+            included.
           </p>
         </div>
 
@@ -108,8 +117,8 @@ export const SQLInsightsPage: React.FC = () => {
                   }}
                   className={`w-full text-left p-3 rounded-xl transition-all border ${
                     isSelected
-                      ? 'bg-accent/15 border-accent text-accent-dark shadow-soft'
-                      : 'bg-surface-subtle/60 border-taupe/15 text-charcoal hover:bg-surface-subtle'
+                      ? "bg-accent/15 border-accent text-accent-dark shadow-soft"
+                      : "bg-surface-subtle/60 border-taupe/15 text-charcoal hover:bg-surface-subtle"
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono mb-1">
@@ -118,7 +127,9 @@ export const SQLInsightsPage: React.FC = () => {
                       {q.category}
                     </span>
                   </div>
-                  <h4 className="text-xs font-semibold line-clamp-1">{q.title}</h4>
+                  <h4 className="text-xs font-semibold line-clamp-1">
+                    {q.title}
+                  </h4>
                   <p className="text-[11px] text-taupe line-clamp-2 mt-0.5 leading-snug">
                     {q.business_question}
                   </p>
@@ -147,7 +158,8 @@ export const SQLInsightsPage: React.FC = () => {
                     {selectedQuery.title}
                   </h2>
                   <p className="text-xs text-charcoal/80 mt-1">
-                    <strong>Business Question:</strong> {selectedQuery.business_question}
+                    <strong>Business Question:</strong>{" "}
+                    {selectedQuery.business_question}
                   </p>
                 </div>
 
@@ -156,8 +168,12 @@ export const SQLInsightsPage: React.FC = () => {
                     onClick={handleCopySQL}
                     className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-subtle border border-taupe/30 text-xs text-charcoal hover:text-text-main transition-colors"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-sage" /> : <Copy className="w-3.5 h-3.5 text-taupe" />}
-                    <span>{copied ? 'Copied' : 'Copy SQL'}</span>
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-sage" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-taupe" />
+                    )}
+                    <span>{copied ? "Copied" : "Copy SQL"}</span>
                   </button>
 
                   <button
@@ -166,7 +182,7 @@ export const SQLInsightsPage: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent hover:bg-accent-dark text-white font-semibold text-xs transition-all shadow-soft disabled:opacity-50"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{executing ? 'Executing...' : 'Run query'}</span>
+                    <span>{executing ? "Executing..." : "Run query"}</span>
                   </button>
                 </div>
               </div>
@@ -187,12 +203,20 @@ export const SQLInsightsPage: React.FC = () => {
               {/* Analytical Explanation & Interpretation */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-3.5 rounded-xl bg-surface-subtle border border-taupe/15 space-y-1">
-                  <span className="font-semibold text-text-main block">Technical Explanation:</span>
-                  <p className="text-taupe leading-relaxed">{selectedQuery.explanation}</p>
+                  <span className="font-semibold text-text-main block">
+                    Technical Explanation:
+                  </span>
+                  <p className="text-taupe leading-relaxed">
+                    {selectedQuery.explanation}
+                  </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-surface-subtle border border-taupe/15 space-y-1">
-                  <span className="font-semibold text-text-main block">Expected Interpretation:</span>
-                  <p className="text-taupe leading-relaxed">{selectedQuery.expected_interpretation}</p>
+                  <span className="font-semibold text-text-main block">
+                    Expected Interpretation:
+                  </span>
+                  <p className="text-taupe leading-relaxed">
+                    {selectedQuery.expected_interpretation}
+                  </p>
                 </div>
               </div>
 
@@ -211,13 +235,17 @@ export const SQLInsightsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <Plot result={result}/><div className="rounded-xl border border-taupe/20 overflow-hidden shadow-soft">
+                  <Plot result={result} />
+                  <div className="rounded-xl border border-taupe/20 overflow-hidden shadow-soft">
                     <div className="overflow-x-auto max-h-80">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead className="bg-surface-subtle sticky top-0 border-b border-taupe/20 font-mono text-[11px] text-taupe uppercase">
                           <tr>
                             {result.columns.map((col) => (
-                              <th key={col} className="py-2.5 px-3 whitespace-nowrap">
+                              <th
+                                key={col}
+                                className="py-2.5 px-3 whitespace-nowrap"
+                              >
                                 {col}
                               </th>
                             ))}
@@ -225,10 +253,18 @@ export const SQLInsightsPage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-taupe/15 text-charcoal font-tabular">
                           {result.rows.map((row, idx) => (
-                            <tr key={idx} className="hover:bg-surface-subtle/50">
+                            <tr
+                              key={idx}
+                              className="hover:bg-surface-subtle/50"
+                            >
                               {result.columns.map((col) => (
-                                <td key={col} className="py-2.5 px-3 whitespace-nowrap">
-                                  {row[col] !== null ? String(row[col]) : 'NULL'}
+                                <td
+                                  key={col}
+                                  className="py-2.5 px-3 whitespace-nowrap"
+                                >
+                                  {row[col] !== null
+                                    ? String(row[col])
+                                    : "NULL"}
                                 </td>
                               ))}
                             </tr>
@@ -247,11 +283,30 @@ export const SQLInsightsPage: React.FC = () => {
   );
 };
 
-function Plot({result:r}:{result:SQLQueryResult}){
-const keys=r.columns.filter(k=>typeof r.rows[0]?.[k]==='number')
-const [field,pick]=useState('')
-const k=keys.includes(field)?field:keys[0]
-if(!k)return <p>No numeric rows in this result.</p>
-const max=Math.max(1,...r.rows.map(row=>Math.abs(row[k])))
-return <div className="plot"><select aria-label="Chart field" value={k} onChange={e=>pick(e.target.value)}>{keys.map(a=><option key={a}>{a}</option>)}</select>{r.rows.map((v,i)=><div key={i}><span>{String(v[r.columns[0]])}</span><meter min={0} max={max} value={Math.abs(v[k])}/><b>{v[k]}</b></div>)}</div>
+function Plot({ result: r }: { result: SQLQueryResult }) {
+  const keys = r.columns.filter((k) => typeof r.rows[0]?.[k] === "number");
+  const [field, pick] = useState("");
+  const k = keys.includes(field) ? field : keys[0];
+  if (!k) return <p>No numeric rows in this result.</p>;
+  const max = Math.max(1, ...r.rows.map((row) => Math.abs(row[k])));
+  return (
+    <div className="plot">
+      <select
+        aria-label="Chart field"
+        value={k}
+        onChange={(e) => pick(e.target.value)}
+      >
+        {keys.map((a) => (
+          <option key={a}>{a}</option>
+        ))}
+      </select>
+      {r.rows.map((v, i) => (
+        <div key={i}>
+          <span>{String(v[r.columns[0]])}</span>
+          <meter min={0} max={max} value={Math.abs(v[k])} />
+          <b>{v[k]}</b>
+        </div>
+      ))}
+    </div>
+  );
 }

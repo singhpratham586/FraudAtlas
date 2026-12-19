@@ -11,7 +11,7 @@ export interface DetectionResult {
   timeseries_score: number;
   timeseries_reason: string;
   ensemble_risk_score: number;
-  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  risk_level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   detection_signals: string;
   created_at: string;
 }
@@ -19,7 +19,7 @@ export interface DetectionResult {
 export interface Investigation {
   id: number;
   transaction_id: string;
-  review_status: 'New' | 'Under Review' | 'Reviewed' | 'Escalated' | 'Closed';
+  review_status: "New" | "Under Review" | "Reviewed" | "Escalated" | "Closed";
   analyst_notes?: string | null;
   analyst_id?: string | null;
   escalation_reason?: string | null;
@@ -133,7 +133,7 @@ export interface HighRiskTrendPoint {
 
 export interface InsightItem {
   id: string;
-  type: 'info' | 'warning' | 'success';
+  type: "info" | "warning" | "success";
   title: string;
   observation: string;
   data_support: string;
@@ -238,7 +238,11 @@ export interface SQLQueryResult {
   interpretation: string;
 }
 
-export interface UserAccount {id:number;full_name:string;role:'analyst'|'guest'}
+export interface UserAccount {
+  id: number;
+  full_name: string;
+  role: "analyst" | "guest";
+}
 export interface SheetPreviewTransaction {
   id: string;
   timestamp: string;
@@ -250,7 +254,7 @@ export interface SheetPreviewTransaction {
   amount: number;
   status: string;
   risk_score: number;
-  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  risk_level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   signals: string[];
   location_city: string;
   device_type: string;
@@ -270,8 +274,8 @@ export interface EvaluateSheetResponse {
 export interface NetworkNode {
   id: string;
   label: string;
-  type: 'sender' | 'receiver' | 'merchant';
-  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  type: "sender" | "receiver" | "merchant";
+  risk_level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   transaction_count: number;
   total_amount: number;
   is_mule_suspect: boolean;
@@ -323,7 +327,7 @@ export interface DetectorOutput {
   timeseries_score: number;
   timeseries_reason: string;
   ensemble_risk_score: number;
-  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  risk_level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   detection_signals: string[];
 }
 
