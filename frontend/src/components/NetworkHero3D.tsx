@@ -1,184 +1,257 @@
-import React, { useRef, useMemo, useState, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Float } from '@react-three/drei';
-import * as THREE from 'three';
+import { useEffect, useRef } from "react";
+import { useTheme } from "../context/ThemeContext";
 
-// Node Sphere
-interface NodeData {
-  position: [number, number, number];
-  isSuspicious: boolean;
-  size: number;
-  color: string;
-}
-
-const NetworkGraph: React.FC = () => {
-  const groupRef = useRef<THREE.Group>(null);
-
-  // Generate deterministic network nodes
-  const nodes = useMemo<NodeData[]>(() => {
-    const pts: NodeData[] = [];
-    const count = 38;
-    for (let i = 0; i < count; i++) {
-      // spherical distribution
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * 2.0 * Math.PI;
-      const phi = Math.acos(2.0 * v - 1.0);
-      const r = 2.2 + Math.random() * 2.0;
-
-      const x = r * Math.sin(phi) * Math.cos(theta);
-      const y = r * Math.sin(phi) * Math.sin(theta);
-      const z = r * Math.cos(phi);
-
-      const isSuspicious = i % 7 === 0;
-      pts.push({
-        position: [x, y, z],
-        isSuspicious,
-        size: isSuspicious ? 0.12 : 0.08,
-        color: isSuspicious ? '#C96B35' : '#292520',
-      });
-    }
-    return pts;
-  }, []);
-
-  // Generate connecting lines between nearby nodes
-  const linePositions = useMemo(() => {
-    const pos: number[] = [];
-    const maxDist = 2.6;
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const p1 = new THREE.Vector3(...nodes[i].position);
-        const p2 = new THREE.Vector3(...nodes[j].position);
-        if (p1.distanceTo(p2) < maxDist) {
-          pos.push(...nodes[i].position, ...nodes[j].position);
-        }
-      }
-    }
-    return new Float32Array(pos);
-  }, [nodes]);
-
-  // Slow rotation
-  useFrame((state, delta) => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.06;
-      groupRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.15) * 0.1;
-    }
-  });
-
-  return (
-    <group ref={groupRef}>
-      {/* Central Rotating Geometric Security Prism */}
-      <Float speed={1.5} rotationIntensity={0.6} floatIntensity={0.8}>
-        <mesh position={[0, 0, 0]}>
-          <octahedronGeometry args={[0.95, 0]} />
-          <meshStandardMaterial
-            color="#C96B35"
-            roughness={0.25}
-            metalness={0.85}
-            wireframe={false}
-            emissive="#A84E25"
-            emissiveIntensity={0.2}
-          />
-        </mesh>
-        {/* Outer wireframe layer */}
-        <mesh position={[0, 0, 0]}>
-          <icosahedronGeometry args={[1.3, 0]} />
-          <meshBasicMaterial color="#171512" wireframe opacity={0.35} transparent />
-        </mesh>
-      </Float>
-
-      {/* Network Nodes */}
-      {nodes.map((node, idx) => (
-        <mesh key={idx} position={node.position}>
-          <sphereGeometry args={[node.size, 16, 16]} />
-          <meshStandardMaterial
-            color={node.color}
-            roughness={node.isSuspicious ? 0.2 : 0.6}
-            metalness={node.isSuspicious ? 0.9 : 0.3}
-            emissive={node.isSuspicious ? '#C96B35' : '#000000'}
-            emissiveIntensity={node.isSuspicious ? 0.8 : 0.0}
-          />
-        </mesh>
-      ))}
-
-      {/* Connecting Network Lines */}
-      <lineSegments>
-        <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[linePositions, 3]}
-          />
-        </bufferGeometry>
-        <lineBasicMaterial color="#A99B89" transparent opacity={0.35} />
-      </lineSegments>
-    </group>
-  );
-};
-
-export const NetworkHero3D: React.FC = () => {
-  const [hasWebGL, setHasWebGL] = useState(true);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
+// Orthographic projection of Natural Earth land samples, with elevated great-circle routes.
+export function NetworkHero3D() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { theme } = useTheme();
   useEffect(() => {
-    // Check reduced motion
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
-    const listener = () => setPrefersReducedMotion(mediaQuery.matches);
-    mediaQuery.addEventListener('change', listener);
-
-    // Check WebGL support
-    try {
-      const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) setHasWebGL(false);
-    } catch {
-      setHasWebGL(false);
-    }
-
-    return () => mediaQuery.removeEventListener('change', listener);
-  }, []);
-
-  // Fallback 2D visual for reduced motion or non-WebGL systems
-  if (!hasWebGL || prefersReducedMotion) {
-    return (
-      <div className="w-full h-[360px] sm:h-[400px] lg:h-[440px] xl:h-[460px] rounded-2xl bg-surface border border-taupe/20 p-6 flex flex-col items-center justify-center relative overflow-hidden shadow-soft">
-        <div className="absolute inset-0 bg-grain pointer-events-none" />
-        <img
-          src="/brand-icon.jpg"
-          alt="UPI Fraud Spatial Signal"
-          className="w-32 h-32 rounded-2xl object-cover shadow-elevated border border-accent/40 mb-3"
-        />
-        <p className="font-semibold text-text-main text-sm">UPI Transaction Graph Signal</p>
-        <p className="text-taupe text-xs max-w-xs text-center mt-1">
-          High-dimensional anomaly detection network topology (Static Render Mode)
-        </p>
-      </div>
+    const canvas = ref.current!,
+      c = canvas.getContext("2d")!;
+    const light = theme === "light",
+      reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const d = Math.PI / 180,
+      R = 247;
+    const nodes = [
+      [78, 20],
+      [55, 25],
+      [104, 1],
+      [13, 52],
+      [31, 30],
+      [121, 31],
+      [36, -1],
+      [73, 32],
+      [91, 24],
+      [114, -8],
+      [140, 35],
+      [-2, 52],
+      [18, -34],
+      [46, 41],
+      [100, 15],
+      [62, 55],
+      [28, 59],
+      [80, 8],
+    ];
+    const routes = [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [0, 5],
+      [0, 6],
+      [0, 7],
+      [0, 8],
+      [0, 9],
+      [0, 10],
+      [1, 11],
+      [1, 6],
+      [2, 10],
+      [3, 4],
+      [6, 12],
+      [4, 13],
+      [9, 14],
+      [8, 15],
+      [13, 15],
+      [1, 16],
+      [17, 6],
+      [17, 2],
+      [3, 15],
+      [5, 7],
+      [6, 11],
+    ];
+    let frame = 0,
+      last = 0,
+      yaw = 72,
+      tilt = 21,
+      drag = false,
+      start = 0,
+      offset = 0,
+      pts: number[][] = [],
+      visible = true;
+    const vector = (x: number, y: number) => [
+      Math.sin(x * d) * Math.cos(y * d),
+      Math.sin(y * d),
+      Math.cos(x * d) * Math.cos(y * d),
+    ];
+    const points = nodes.map(([x, y]) => vector(x, y));
+    const arcs = routes.map(([a, b]) =>
+      Array.from({ length: 51 }, (_, i) => {
+        const t = i / 50,
+          p = points[a].map((v, j) => v * (1 - t) + points[b][j] * t);
+        const k =
+          (1 + (0.07 + ((a + b) % 5) * 0.035) * Math.sin(Math.PI * t)) /
+          Math.hypot(...p);
+        return p.map((n) => n * k);
+      }),
     );
-  }
-
+    let disposed = false;
+    fetch("/earth.json")
+      .then((r) => r.json())
+      .then((v: number[]) => {
+        for (let i = 0; i < v.length; i += 2)
+          pts.push(vector(v[i] / 10, v[i + 1] / 10));
+        draw(0);
+      });
+    const draw = (time: number) => {
+      if (disposed) return;
+      const ratio = Math.min(2, devicePixelRatio),
+        w = 700 * ratio,
+        h = 620 * ratio;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      c.setTransform(ratio, 0, 0, ratio, w / 2, h / 2);
+      c.clearRect(-350, -310, 700, 620);
+      const angle =
+          (yaw + (drag || reduce ? 0 : Math.sin(time / 9800) * 5)) * d,
+        ca = Math.cos(angle),
+        sa = Math.sin(angle),
+        cb = Math.cos(tilt * d),
+        sb = Math.sin(tilt * d);
+      function project([x, y, z]: number[]) {
+        const p = x * sa + z * ca;
+        return [(x * ca - z * sa) * R, (p * sb - y * cb) * R, p * cb + y * sb];
+      }
+      const circle = (x: number, y: number, r: number) => {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+      };
+      const blue = light ? "#0078ac" : "#40dbff",
+        red = light ? "#dd2045" : "#ff4759";
+      let gradient = c.createRadialGradient(-12, -74, 20, 0, 0, R);
+      gradient.addColorStop(0, light ? "#defaff" : "#063451");
+      gradient.addColorStop(0.87, light ? "#c8f1ff" : "#041530");
+      gradient.addColorStop(1, light ? "#99d7ed" : "#064872");
+      circle(0, 0, R);
+      c.fillStyle = gradient;
+      c.shadowColor = "#008bff";
+      c.shadowBlur = 34;
+      c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = blue;
+      c.lineWidth = 1;
+      c.stroke();
+      for (let i = 0; i < 2; i++) {
+        circle(0, 0, R + 18 + i * 26);
+        c.globalAlpha = 0.22;
+        c.setLineDash(i ? [2, 7] : []);
+        c.stroke();
+      }
+      c.setLineDash([]);
+      c.globalAlpha = 0.16;
+      c.lineWidth = 0.6;
+      for (let i = -180; i < 180; i += 15) {
+        c.beginPath();
+        for (let j = -180; j <= 180; j += 3) {
+          const [x, y, z] = project(
+            Math.abs(i) <= 75 ? vector(j, i) : vector(i, j),
+          );
+          if (z > 0) c.lineTo(x, y);
+          else c.moveTo(x, y);
+        }
+        c.stroke();
+      }
+      c.fillStyle = blue;
+      for (const p of pts) {
+        const [x, y, z] = project(p);
+        if (z <= 0) continue;
+        c.globalAlpha = 0.42 + 0.49 * z;
+        const size = 1.25 + z * 1.5;
+        c.fillRect(x, y, size, size);
+      }
+      arcs.forEach((arc, i) => {
+        const alert = i === 2 || i === 5 || i === 12 || i === 9;
+        const color = alert ? red : blue;
+        c.strokeStyle = color;
+        c.globalAlpha = alert ? 0.97 : 0.62;
+        c.lineWidth = alert ? 1.8 : 1.05;
+        c.beginPath();
+        for (const p of arc) {
+          const [x, y, z] = project(p);
+          if (z > 0) c.lineTo(x, y);
+          else c.moveTo(x, y);
+        }
+        c.stroke();
+        const [x, y, z] = project(arc[Math.floor((time / 63 + i * 7) % 50)]);
+        if (z > 0) {
+          c.shadowColor = color;
+          c.shadowBlur = 8;
+          c.fillStyle = light ? color : "#fff";
+          circle(x, y, 1.8);
+          c.fill();
+          c.shadowBlur = 0;
+        }
+      });
+      points.forEach((p, i) => {
+        const [x, y, z] = project(p);
+        if (z <= 0) return;
+        const color = [0, 3, 10, 6].includes(i) ? red : blue;
+        c.fillStyle = color;
+        c.strokeStyle = color;
+        c.lineWidth = 1;
+        c.globalAlpha = 0.5;
+        circle(x, y, i ? 7 : 15);
+        c.stroke();
+        c.globalAlpha = 0.2;
+        circle(x, y, i ? 11 : 23);
+        c.fill();
+        c.globalAlpha = 1;
+        c.shadowColor = color;
+        c.shadowBlur = 13;
+        circle(x, y, i ? 3.5 : 7);
+        c.fill();
+        c.shadowBlur = 0;
+        c.fillStyle = "#fff";
+        circle(x, y, i ? 1.6 : 3.5);
+        c.fill();
+      });
+      c.globalAlpha = 1;
+    };
+    function tick(t: number) {
+      if (visible && t - last > 40) {
+        draw(t);
+        last = t;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    const observer = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+    });
+    observer.observe(canvas);
+    if (!reduce) frame = requestAnimationFrame(tick);
+    canvas.onpointerdown = (e) => {
+      drag = true;
+      start = e.clientX;
+      offset = yaw;
+      canvas.setPointerCapture(e.pointerId);
+    };
+    canvas.onpointermove = (e) => {
+      if (drag) {
+        yaw = offset - (e.clientX - start) * 0.38;
+        draw(0);
+      }
+    };
+    canvas.onlostpointercapture = () => {
+      drag = false;
+    };
+    canvas.onkeydown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        yaw += e.key === "ArrowRight" ? 12 : -12;
+        draw(0);
+      }
+    };
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [theme]);
   return (
-    <div className="w-full max-w-[600px] mx-auto lg:mr-0 h-[350px] sm:h-[390px] lg:h-[420px] xl:h-[440px] rounded-2xl bg-surface/80 border border-taupe/20 relative overflow-hidden shadow-elevated">
-      <div className="absolute top-4 left-4 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/90 backdrop-blur border border-taupe/20 text-[11px] text-charcoal">
-        <span className="w-2 h-2 rounded-full bg-accent animate-ping" />
-        <span className="font-mono font-medium">3D Topology • Realtime Spatial Signals</span>
-      </div>
-
-      <Canvas
-        camera={{ position: [0, 0, 7.5], fov: 45 }}
-        gl={{ antialias: true, alpha: true }}
-      >
-        <ambientLight intensity={0.8} />
-        <directionalLight position={[10, 10, 5]} intensity={1.2} />
-        <pointLight position={[-10, -5, -5]} color="#C96B35" intensity={2.0} />
-        <NetworkGraph />
-        <OrbitControls
-          enableZoom={false}
-          enablePan={false}
-          autoRotate={false}
-          maxPolarAngle={Math.PI / 1.6}
-          minPolarAngle={Math.PI / 2.4}
-        />
-      </Canvas>
-    </div>
+    <canvas
+      tabIndex={0}
+      aria-label="Illustrative payment network. Drag or use arrow keys to rotate."
+      ref={ref}
+    />
   );
-};
+}

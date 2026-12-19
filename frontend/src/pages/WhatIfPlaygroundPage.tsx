@@ -1,18 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  Sliders, Play, RotateCcw, AlertTriangle, ShieldCheck,
-  TrendingUp, Activity, Sparkles, CheckCircle2, Info, ArrowRight,
-  Zap, ShieldAlert, ArrowUpRight, ArrowDownRight, Layers
-} from 'lucide-react';
-import { api } from '../services/api';
-import type { WhatIfResponse, DetectorOutput, FeatureAttribution } from '../types';
+  Sliders,
+  Play,
+  RotateCcw,
+  AlertTriangle,
+  ShieldCheck,
+  TrendingUp,
+  Activity,
+  Sparkles,
+  CheckCircle2,
+  Info,
+  ArrowRight,
+  Zap,
+  ShieldAlert,
+  ArrowUpRight,
+  ArrowDownRight,
+  Layers,
+} from "lucide-react";
+import { api } from "../services/api";
+import type {
+  WhatIfResponse,
+  DetectorOutput,
+  FeatureAttribution,
+} from "../types";
 
 export const WhatIfPlaygroundPage: React.FC = () => {
   // Input parameters
   const [amount, setAmount] = useState<number>(45000);
   const [deltaSec, setDeltaSec] = useState<number>(120);
   const [rollingCount, setRollingCount] = useState<number>(5);
-  const [category, setCategory] = useState<string>('crypto_p2p_simulation');
+  const [category, setCategory] = useState<string>("crypto_p2p_simulation");
   const [deviceChanged, setDeviceChanged] = useState<boolean>(true);
   const [locationChanged, setLocationChanged] = useState<boolean>(true);
   const [userMean, setUserMean] = useState<number>(2500);
@@ -23,7 +40,8 @@ export const WhatIfPlaygroundPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const runSimulation = async () => {
+  const latest = React.useRef(0);
+  const runSimulation = async (id: number) => {
     setLoading(true);
     setError(null);
     try {
@@ -37,23 +55,34 @@ export const WhatIfPlaygroundPage: React.FC = () => {
         user_historical_mean: userMean,
         user_historical_std: userStd,
       });
-      setResult(res);
+      if (id === latest.current) setResult(res);
     } catch (err: any) {
-      setError(err.message || 'Simulation failed.');
+      if (id === latest.current) setError(err.message || "Simulation failed.");
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    runSimulation();
-  }, [amount, deltaSec, rollingCount, category, deviceChanged, locationChanged, userMean, userStd]);
+    const id = ++latest.current;
+    const timer = setTimeout(() => runSimulation(id), 280);
+    return () => clearTimeout(timer);
+  }, [
+    amount,
+    deltaSec,
+    rollingCount,
+    category,
+    deviceChanged,
+    locationChanged,
+    userMean,
+    userStd,
+  ]);
 
   const loadNormalPreset = () => {
     setAmount(450);
     setDeltaSec(3600);
     setRollingCount(1);
-    setCategory('grocery');
+    setCategory("grocery");
     setDeviceChanged(false);
     setLocationChanged(false);
     setUserMean(800);
@@ -64,7 +93,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
     setAmount(78500);
     setDeltaSec(90);
     setRollingCount(6);
-    setCategory('crypto_p2p_simulation');
+    setCategory("crypto_p2p_simulation");
     setDeviceChanged(true);
     setLocationChanged(true);
     setUserMean(1800);
@@ -75,7 +104,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
     setAmount(95000);
     setDeltaSec(7200);
     setRollingCount(1);
-    setCategory('jewelry_luxury');
+    setCategory("jewelry_luxury");
     setDeviceChanged(false);
     setLocationChanged(false);
     setUserMean(85000);
@@ -94,10 +123,11 @@ export const WhatIfPlaygroundPage: React.FC = () => {
             WHAT-IF DETECTION PLAYGROUND
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Realtime Anomaly Parameter Simulator
+            What-if simulator
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Safely manipulate transaction parameters to test model sensitivity, signal boundaries, and feature attribution.
+            Safely manipulate transaction parameters to test model sensitivity,
+            signal boundaries, and feature attribution.
           </p>
         </div>
 
@@ -136,8 +166,12 @@ export const WhatIfPlaygroundPage: React.FC = () => {
           {/* Amount Slider */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <label className="font-medium text-charcoal">Transaction Amount (INR)</label>
-              <span className="font-mono font-bold text-accent">₹{amount.toLocaleString()}</span>
+              <label className="font-medium text-charcoal">
+                Transaction Amount (INR)
+              </label>
+              <span className="font-mono font-bold text-accent">
+                ₹{amount.toLocaleString()}
+              </span>
             </div>
             <input
               type="range"
@@ -158,8 +192,12 @@ export const WhatIfPlaygroundPage: React.FC = () => {
           {/* Time Pacing Delta Slider */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <label className="font-medium text-charcoal">Inter-Transaction Pacing</label>
-              <span className="font-mono font-bold text-text-main">{deltaSec}s ({Math.round(deltaSec / 60)}m)</span>
+              <label className="font-medium text-charcoal">
+                Inter-Transaction Pacing
+              </label>
+              <span className="font-mono font-bold text-text-main">
+                {deltaSec}s ({Math.round(deltaSec / 60)}m)
+              </span>
             </div>
             <input
               type="range"
@@ -180,8 +218,12 @@ export const WhatIfPlaygroundPage: React.FC = () => {
           {/* Rolling Count 1h */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <label className="font-medium text-charcoal">Rolling 1-Hour Count</label>
-              <span className="font-mono font-bold text-text-main">{rollingCount} transfers</span>
+              <label className="font-medium text-charcoal">
+                Rolling 1-Hour Count
+              </label>
+              <span className="font-mono font-bold text-text-main">
+                {rollingCount} transfers
+              </span>
             </div>
             <input
               type="range"
@@ -196,7 +238,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
 
           {/* Category Dropdown */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-charcoal block">Merchant Category</label>
+            <label className="text-xs font-medium text-charcoal block">
+              Merchant Category
+            </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -205,8 +249,12 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               <option value="grocery">Grocery (Retail Everyday)</option>
               <option value="food_dining">Food & Dining</option>
               <option value="electronics">Electronics</option>
-              <option value="jewelry_luxury">Jewelry & Luxury (High Exposure)</option>
-              <option value="crypto_p2p_simulation">Crypto P2P Sim (High Volatility)</option>
+              <option value="jewelry_luxury">
+                Jewelry & Luxury (High Exposure)
+              </option>
+              <option value="crypto_p2p_simulation">
+                Crypto P2P Sim (High Volatility)
+              </option>
               <option value="travel_booking">Travel Booking</option>
               <option value="peer_transfer">Peer-to-Peer Transfer</option>
             </select>
@@ -241,7 +289,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
             </span>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <label className="text-taupe text-[10px]">Historical Mean</label>
+                <label className="text-taupe text-[10px]">
+                  Historical Mean
+                </label>
                 <input
                   type="number"
                   value={userMean}
@@ -250,7 +300,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-taupe text-[10px]">Std Deviation (σ)</label>
+                <label className="text-taupe text-[10px]">
+                  Std Deviation (σ)
+                </label>
                 <input
                   type="number"
                   value={userStd}
@@ -272,7 +324,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                   <span className="text-[10px] font-mono uppercase bg-accent/15 text-accent px-1.5 py-0.5 rounded font-bold">
                     MODEL SIMULATION OUTPUT
                   </span>
-                  <h3 className="font-bold text-xl text-text-main mt-1">Calibrated Ensemble Risk Score</h3>
+                  <h3 className="font-bold text-xl text-text-main mt-1">
+                    Calibrated Ensemble Risk Score
+                  </h3>
                   <p className="text-xs text-taupe">{result.explanation}</p>
                 </div>
 
@@ -280,18 +334,20 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                   <div className="text-right">
                     <span className="text-3xl font-bold font-mono text-text-main">
                       {modified.ensemble_risk_score}
-                      <span className="text-xs text-taupe font-normal">/100</span>
+                      <span className="text-xs text-taupe font-normal">
+                        /100
+                      </span>
                     </span>
                   </div>
                   <span
                     className={`px-3 py-1 rounded-xl text-xs font-mono font-bold uppercase shadow-soft ${
-                      modified.risk_level === 'CRITICAL'
-                        ? 'bg-alert-red text-white'
-                        : modified.risk_level === 'HIGH'
-                        ? 'bg-accent text-white'
-                        : modified.risk_level === 'MEDIUM'
-                        ? 'bg-amber-500 text-white'
-                        : 'bg-sage text-white'
+                      modified.risk_level === "CRITICAL"
+                        ? "bg-alert-red text-white"
+                        : modified.risk_level === "HIGH"
+                          ? "bg-accent text-white"
+                          : modified.risk_level === "MEDIUM"
+                            ? "bg-amber-500 text-white"
+                            : "bg-sage text-white"
                     }`}
                   >
                     {modified.risk_level} RISK
@@ -302,42 +358,68 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               {/* 3 Detectors Breakdown Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-background/60 border border-taupe/20 space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-taupe block">Method 1: IQR Dispersion</span>
+                  <span className="text-[10px] font-mono uppercase text-taupe block">
+                    Method 1: IQR Dispersion
+                  </span>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-text-main">{modified.iqr_flag ? 'Flagged' : 'Normal'}</span>
-                    <span className={`text-[10px] font-mono font-bold ${modified.iqr_flag ? 'text-alert-red' : 'text-sage'}`}>
+                    <span className="font-bold text-xs text-text-main">
+                      {modified.iqr_flag ? "Flagged" : "Normal"}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${modified.iqr_flag ? "text-alert-red" : "text-sage"}`}
+                    >
                       {modified.iqr_score} pts
                     </span>
                   </div>
-                  <p className="text-[10px] text-taupe leading-tight">{modified.iqr_reason}</p>
+                  <p className="text-[10px] text-taupe leading-tight">
+                    {modified.iqr_reason}
+                  </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-background/60 border border-taupe/20 space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-taupe block">Method 2: Isolation Forest</span>
+                  <span className="text-[10px] font-mono uppercase text-taupe block">
+                    Method 2: Isolation Forest
+                  </span>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-text-main">{modified.iforest_flag ? 'Isolated' : 'Dense'}</span>
-                    <span className={`text-[10px] font-mono font-bold ${modified.iforest_flag ? 'text-accent' : 'text-sage'}`}>
+                    <span className="font-bold text-xs text-text-main">
+                      {modified.iforest_flag ? "Isolated" : "Dense"}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${modified.iforest_flag ? "text-accent" : "text-sage"}`}
+                    >
                       {modified.iforest_score} pts
                     </span>
                   </div>
-                  <p className="text-[10px] text-taupe leading-tight">{modified.iforest_reason}</p>
+                  <p className="text-[10px] text-taupe leading-tight">
+                    {modified.iforest_reason}
+                  </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-background/60 border border-taupe/20 space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-taupe block">Method 3: Velocity Pacing</span>
+                  <span className="text-[10px] font-mono uppercase text-taupe block">
+                    Method 3: Velocity Pacing
+                  </span>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-text-main">{modified.timeseries_flag ? 'Burst Detected' : 'Normal'}</span>
-                    <span className={`text-[10px] font-mono font-bold ${modified.timeseries_flag ? 'text-alert-red' : 'text-sage'}`}>
+                    <span className="font-bold text-xs text-text-main">
+                      {modified.timeseries_flag ? "Burst Detected" : "Normal"}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${modified.timeseries_flag ? "text-alert-red" : "text-sage"}`}
+                    >
                       {modified.timeseries_score} pts
                     </span>
                   </div>
-                  <p className="text-[10px] text-taupe leading-tight">{modified.timeseries_reason}</p>
+                  <p className="text-[10px] text-taupe leading-tight">
+                    {modified.timeseries_reason}
+                  </p>
                 </div>
               </div>
 
               {/* Triggered Signals Pills */}
               <div className="space-y-1 pt-1">
-                <span className="text-xs font-semibold text-charcoal">Triggered Forensic Signals:</span>
+                <span className="text-xs font-semibold text-charcoal">
+                  Triggered Forensic Signals:
+                </span>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {modified.detection_signals.length > 0 ? (
                     modified.detection_signals.map((sig, idx) => (
@@ -349,7 +431,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-taupe italic">No anomalous forensic triggers tripped.</span>
+                    <span className="text-xs text-taupe italic">
+                      No anomalous forensic triggers tripped.
+                    </span>
                   )}
                 </div>
               </div>
@@ -363,9 +447,12 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                 <div>
                   <h4 className="font-bold text-sm text-text-main flex items-center gap-2">
                     <Layers className="w-4 h-4 text-accent" />
-                    Explainable Risk Feature Attribution Waterfall
+                    Score breakdown
                   </h4>
-                  <p className="text-xs text-taupe">Exact point additions explaining why the model prioritized this transaction.</p>
+                  <p className="text-xs text-taupe">
+                    Weighted contributions before rounding. Device and category
+                    tags add context only.
+                  </p>
                 </div>
               </div>
 
@@ -375,19 +462,33 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                     <tr>
                       <th className="py-2.5 px-3">Contributing Risk Factor</th>
                       <th className="py-2.5 px-3">Signal Rationale</th>
-                      <th className="py-2.5 px-3 text-right">Attribution Points</th>
+                      <th className="py-2.5 px-3 text-right">
+                        Attribution Points
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-taupe/15 font-mono">
                     {result.attribution.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-surface/60 transition-colors">
-                        <td className="py-2 px-3 font-semibold text-text-main font-sans">{item.factor}</td>
-                        <td className="py-2 px-3 text-taupe font-sans text-[11px]">{item.description}</td>
-                        <td className="py-2 px-3 text-right font-bold text-accent">+{item.points} pts</td>
+                      <tr
+                        key={idx}
+                        className="hover:bg-surface/60 transition-colors"
+                      >
+                        <td className="py-2 px-3 font-semibold text-text-main font-sans">
+                          {item.factor}
+                        </td>
+                        <td className="py-2 px-3 text-taupe font-sans text-[11px]">
+                          {item.description}
+                        </td>
+                        <td className="py-2 px-3 text-right font-bold text-accent">
+                          +{item.points} pts
+                        </td>
                       </tr>
                     ))}
                     <tr className="bg-surface/80 font-bold border-t border-taupe/30">
-                      <td colSpan={2} className="py-2.5 px-3 text-text-main font-sans">
+                      <td
+                        colSpan={2}
+                        className="py-2.5 px-3 text-text-main font-sans"
+                      >
                         Final Calibrated Risk Score (Capped 0–100)
                       </td>
                       <td className="py-2.5 px-3 text-right text-text-main font-bold">

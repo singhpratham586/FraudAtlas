@@ -1,51 +1,81 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider } from './context/AuthContext';
-import { Navbar } from './components/Navbar';
-import { Footer } from './components/Footer';
-import { LoginModal } from './components/LoginModal';
-import { SavedCredentialsModal } from './components/SavedCredentialsModal';
-import { LandingPage } from './pages/LandingPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { TransactionsPage } from './pages/TransactionsPage';
-import { NetworkGraphPage } from './pages/NetworkGraphPage';
-import { WhatIfPlaygroundPage } from './pages/WhatIfPlaygroundPage';
-import { AlertCenterPage } from './pages/AlertCenterPage';
-import { DetectionLabPage } from './pages/DetectionLabPage';
-import { BusinessImpactPage } from './pages/BusinessImpactPage';
-import { SQLInsightsPage } from './pages/SQLInsightsPage';
-import { MethodologyPage } from './pages/MethodologyPage';
-
-export const App: React.FC = () => {
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  useLocation,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+import { useEffect, Suspense, lazy } from "react";
+import { ThemeProvider } from "./context/ThemeContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { Navbar } from "./components/Navbar";
+import { LandingPage } from "./pages/LandingPage";
+import { LoginModal } from "./components/LoginModal";
+const modules = import.meta.glob<Record<string, React.ComponentType>>(
+  "./pages/*.tsx",
+);
+const paths: Record<string, string> = {
+  dashboard: "Dashboard",
+  transactions: "Transactions",
+  alerts: "AlertCenter",
+  network: "NetworkGraph",
+  playground: "WhatIfPlayground",
+  "detection-lab": "DetectionLab",
+  "business-impact": "BusinessImpact",
+  "sql-insights": "SQLInsights",
+  methodology: "Methodology",
+  datasets: "Datasets",
+};
+const screens = Object.entries(paths).map(([path, name]) => {
+  const Page = lazy(async () => ({
+    default: (await modules["./pages/" + name + "Page.tsx"]())[name + "Page"],
+  }));
+  return <Route key={path} path={"/" + path} element={<Page />} />;
+});
+function Shell() {
+  const { pathname } = useLocation(),
+    nav = useNavigate();
+  const { checking, user } = useAuth();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  if (pathname === "/") return <LandingPage />;
+  if (checking) return <p className="p-10">Checking your session…</p>;
+  if (!user)
+    return (
+      <>
+        <LandingPage />
+        <LoginModal
+          success={() => {}}
+          close={() => {
+            nav("/");
+          }}
+        />
+      </>
+    );
+  return (
+    <div className="workspace">
+      <Navbar />
+      <main className="desk" key={pathname}>
+        <Suspense fallback={<p>Loading workspace…</p>}>
+          <Routes>
+            {screens}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <Router>
-          <div className="min-h-screen flex flex-col bg-background text-text-main font-sans selection:bg-accent selection:text-white transition-colors duration-200 overflow-x-hidden w-full">
-            <Navbar />
-            <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-5 sm:py-7">
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/transactions" element={<TransactionsPage />} />
-                <Route path="/network" element={<NetworkGraphPage />} />
-                <Route path="/playground" element={<WhatIfPlaygroundPage />} />
-                <Route path="/alerts" element={<AlertCenterPage />} />
-                <Route path="/detection-lab" element={<DetectionLabPage />} />
-                <Route path="/business-impact" element={<BusinessImpactPage />} />
-                <Route path="/sql-insights" element={<SQLInsightsPage />} />
-                <Route path="/methodology" element={<MethodologyPage />} />
-              </Routes>
-            </main>
-            <Footer />
-            <LoginModal />
-            <SavedCredentialsModal />
-          </div>
-        </Router>
+        <BrowserRouter>
+          <Shell />
+        </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
   );
-};
-
-export default App;
+}

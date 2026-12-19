@@ -1,15 +1,15 @@
-import io
 import pytest
-import pandas as pd
 from app.database import SessionLocal
 from app.routers.datasets import evaluate_sheet
 from app.schemas.sheet import EvaluateSheetRequest
+
 
 @pytest.fixture
 def db():
     session = SessionLocal()
     yield session
     session.close()
+
 
 def test_evaluate_sheet_csv(db):
     csv_content = """Transaction_ID,Date,Amount,Sender,Receiver,Category,City,Device
@@ -21,9 +21,7 @@ TXN_105,2026-10-25 09:50:00,150.00,CUST_005,MERCH_05,grocery,Pune,Android
 TXN_106,2026-10-25 09:55:00,350.00,CUST_006,MERCH_06,food_dining,Hyderabad,Android
 """
     req = EvaluateSheetRequest(
-        filename="test_transactions.csv",
-        csv_text=csv_content,
-        persist_to_db=False
+        filename="test_transactions.csv", csv_text=csv_content, persist_to_db=False
     )
     res = evaluate_sheet(req, db)
     assert res.status == "success"

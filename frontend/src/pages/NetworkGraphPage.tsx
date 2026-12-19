@@ -1,13 +1,27 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
-  Share2, Filter, AlertTriangle, ShieldCheck, DollarSign,
-  Users, RefreshCw, ZoomIn, ZoomOut, RotateCcw, ArrowRight,
-  ShieldAlert, Building2, User, ChevronRight, X, ExternalLink
-} from 'lucide-react';
-import { api } from '../services/api';
-import type { NetworkGraphResponse, NetworkNode, NetworkEdge } from '../types';
-import { TransactionModal } from '../components/TransactionModal';
-import { Transaction } from '../types';
+  Share2,
+  Filter,
+  AlertTriangle,
+  ShieldCheck,
+  DollarSign,
+  Users,
+  RefreshCw,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ArrowRight,
+  ShieldAlert,
+  Building2,
+  User,
+  ChevronRight,
+  X,
+  ExternalLink,
+} from "lucide-react";
+import { api } from "../services/api";
+import type { NetworkGraphResponse, NetworkNode, NetworkEdge } from "../types";
+import { TransactionModal } from "../components/TransactionModal";
+import { Transaction } from "../types";
 
 export const NetworkGraphPage: React.FC = () => {
   const [data, setData] = useState<NetworkGraphResponse | null>(null);
@@ -16,7 +30,7 @@ export const NetworkGraphPage: React.FC = () => {
 
   // Filters
   const [limit, setLimit] = useState(45);
-  const [riskLevel, setRiskLevel] = useState<string>('all');
+  const [riskLevel, setRiskLevel] = useState<string>("all");
   const [minAmount, setMinAmount] = useState<number>(0);
   const [focusMules, setFocusMules] = useState<boolean>(false);
 
@@ -44,9 +58,10 @@ export const NetworkGraphPage: React.FC = () => {
       setData(res);
       // Auto-select first mule node if available
       const mule = res.nodes.find((n) => n.is_mule_suspect);
-      if (mule && !selectedNode) setSelectedNode(mule);
+      setSelectedNode(mule || res.nodes[0] || null);
+      setSelectedEdge(null);
     } catch (err: any) {
-      setError(err.message || 'Failed to construct transaction network.');
+      setError(err.message || "Failed to construct transaction network.");
     } finally {
       setLoading(false);
     }
@@ -58,32 +73,33 @@ export const NetworkGraphPage: React.FC = () => {
 
   // Compute 2D node coordinates using circular layout with clusters
   const nodePositions = useMemo(() => {
-    if (!data || data.nodes.length === 0) return new Map<string, { x: number; y: number }>();
+    if (!data || data.nodes.length === 0)
+      return new Map<string, { x: number; y: number }>();
     const pos = new Map<string, { x: number; y: number }>();
     const width = 850;
     const height = 550;
     const centerX = width / 2;
     const centerY = height / 2;
 
-    const senders = data.nodes.filter((n) => n.type === 'sender');
-    const receivers = data.nodes.filter((n) => n.type !== 'sender');
+    const senders = data.nodes.filter((n) => n.type === "sender");
+    const receivers = data.nodes.filter((n) => n.type !== "sender");
 
     // Inner ring for merchants/receivers
-    const innerRadius = 140;
+    const innerRadius = 167;
     receivers.forEach((node, idx) => {
       const angle = (idx / Math.max(1, receivers.length)) * 2 * Math.PI;
       pos.set(node.id, {
-        x: centerX + innerRadius * Math.cos(angle),
+        x: centerX + 1.38 * innerRadius * Math.cos(angle),
         y: centerY + innerRadius * Math.sin(angle),
       });
     });
 
     // Outer ring for senders
-    const outerRadius = 260;
+    const outerRadius = 235;
     senders.forEach((node, idx) => {
       const angle = (idx / Math.max(1, senders.length)) * 2 * Math.PI + 0.15;
       pos.set(node.id, {
-        x: centerX + outerRadius * Math.cos(angle),
+        x: centerX + 1.46 * outerRadius * Math.cos(angle),
         y: centerY + outerRadius * Math.sin(angle),
       });
     });
@@ -112,7 +128,7 @@ export const NetworkGraphPage: React.FC = () => {
   const connectedEdges = useMemo(() => {
     if (!data || !selectedNode) return [];
     return data.edges.filter(
-      (e) => e.source === selectedNode.id || e.target === selectedNode.id
+      (e) => e.source === selectedNode.id || e.target === selectedNode.id,
     );
   }, [data, selectedNode]);
 
@@ -135,10 +151,10 @@ export const NetworkGraphPage: React.FC = () => {
             GRAPH RISK ANALYTICS
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Interactive Transaction Network Explorer
+            Transaction network
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Graph relationship mapping of senders, merchant funnels, and money-mule pooling syndicates.
+            Choose a node or payment to inspect its connections.
           </p>
         </div>
 
@@ -149,12 +165,12 @@ export const NetworkGraphPage: React.FC = () => {
             onClick={() => setFocusMules(!focusMules)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all shadow-soft ${
               focusMules
-                ? 'bg-alert-red text-white border-alert-red'
-                : 'bg-surface border-taupe/20 text-charcoal hover:border-accent/40'
+                ? "bg-alert-red text-white border-alert-red"
+                : "bg-surface border-taupe/20 text-charcoal hover:border-accent/40"
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Mule Funnels</span>
+            <span>Shared recipients</span>
           </button>
 
           {/* Risk Level Filter */}
@@ -164,11 +180,21 @@ export const NetworkGraphPage: React.FC = () => {
               onChange={(e) => setRiskLevel(e.target.value)}
               className="bg-transparent text-charcoal font-medium focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-surface">All Risk Tiers</option>
-              <option value="CRITICAL" className="bg-surface">Critical Risk</option>
-              <option value="HIGH" className="bg-surface">High Risk</option>
-              <option value="MEDIUM" className="bg-surface">Medium Risk</option>
-              <option value="LOW" className="bg-surface">Low Risk</option>
+              <option value="all" className="bg-surface">
+                All Risk Tiers
+              </option>
+              <option value="CRITICAL" className="bg-surface">
+                Critical Risk
+              </option>
+              <option value="HIGH" className="bg-surface">
+                High Risk
+              </option>
+              <option value="MEDIUM" className="bg-surface">
+                Medium Risk
+              </option>
+              <option value="LOW" className="bg-surface">
+                Low Risk
+              </option>
             </select>
           </div>
 
@@ -180,10 +206,18 @@ export const NetworkGraphPage: React.FC = () => {
               onChange={(e) => setLimit(Number(e.target.value))}
               className="bg-transparent font-mono font-medium focus:outline-none cursor-pointer"
             >
-              <option value={25} className="bg-surface">25 Edges</option>
-              <option value={45} className="bg-surface">45 Edges</option>
-              <option value={75} className="bg-surface">75 Edges</option>
-              <option value={100} className="bg-surface">100 Edges</option>
+              <option value={25} className="bg-surface">
+                25 Edges
+              </option>
+              <option value={45} className="bg-surface">
+                45 Edges
+              </option>
+              <option value={75} className="bg-surface">
+                75 Edges
+              </option>
+              <option value={100} className="bg-surface">
+                100 Edges
+              </option>
             </select>
           </div>
 
@@ -192,7 +226,9 @@ export const NetworkGraphPage: React.FC = () => {
             title="Refresh Network Subgraph"
             className="p-2 rounded-xl bg-surface border border-taupe/20 text-charcoal hover:text-accent hover:border-accent/40 shadow-soft transition-all"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -228,9 +264,12 @@ export const NetworkGraphPage: React.FC = () => {
               <DollarSign className="w-3.5 h-3.5 text-accent" />
             </span>
             <div className="font-tabular font-bold text-xl text-text-main">
-              ₹{data.summary.total_volume_inr.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              ₹
+              {data.summary.total_volume_inr.toLocaleString("en-IN", {
+                maximumFractionDigits: 0,
+              })}
             </div>
-            <p className="text-[10px] text-taupe">Settled throughput</p>
+            <p className="text-[10px] text-taupe">Selected payments</p>
           </div>
 
           <div className="p-4 rounded-xl bg-surface border border-taupe/20 shadow-soft space-y-1">
@@ -260,7 +299,7 @@ export const NetworkGraphPage: React.FC = () => {
       {/* Main Graph Exploration Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Graph Canvas Panel (2 cols on large screen) */}
-        <div className="lg:col-span-2 relative bg-surface border border-taupe/25 rounded-2xl shadow-soft overflow-hidden min-h-[580px] flex flex-col">
+        <div className="lg:col-span-2 relative bg-surface border border-taupe/25 rounded-2xl shadow-soft overflow-hidden min-h-[360px] md:min-h-[580px] flex flex-col">
           {/* Canvas Floating Overlay Controls */}
           <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5 bg-background/80 backdrop-blur-md p-1.5 rounded-xl border border-taupe/20 shadow-soft">
             <button
@@ -295,27 +334,31 @@ export const NetworkGraphPage: React.FC = () => {
               <span className="w-2.5 h-2.5 rounded-full bg-accent" /> Sender
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-charcoal dark:bg-cream" /> Merchant
+              <span className="w-2.5 h-2.5 rounded-full bg-charcoal dark:bg-cream" />{" "}
+              Merchant
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full ring-2 ring-alert-red bg-alert-red" /> Mule Hub
+              <span className="w-2.5 h-2.5 rounded-full ring-2 ring-alert-red bg-alert-red" />{" "}
+              Shared recipient
             </span>
           </div>
 
           {/* Interactive SVG Canvas */}
           <div
             className="flex-1 w-full h-full cursor-grab active:cursor-grabbing select-none"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
+            onPointerDown={handleMouseDown}
+            onPointerMove={handleMouseMove}
+            onPointerCancel={handleMouseUp}
+            onPointerLeave={handleMouseUp}
+            onPointerUp={handleMouseUp}
           >
             <svg
               viewBox="0 0 850 550"
-              className="w-full h-full min-h-[580px]"
+              className="w-full h-full min-h-[360px] md:min-h-[580px]"
               style={{
                 transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomLevel})`,
-                transformOrigin: 'center center',
-                transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+                transformOrigin: "center center",
+                transition: isDragging ? "none" : "transform 0.15s ease-out",
               }}
             >
               <defs>
@@ -328,7 +371,7 @@ export const NetworkGraphPage: React.FC = () => {
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#B84A3B" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#fa536a" />
                 </marker>
                 <marker
                   id="arrow-high"
@@ -339,7 +382,7 @@ export const NetworkGraphPage: React.FC = () => {
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#C96B35" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#10bad1" />
                 </marker>
                 <marker
                   id="arrow-normal"
@@ -350,13 +393,23 @@ export const NetworkGraphPage: React.FC = () => {
                   markerHeight="5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#A99B89" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#7991ac" />
                 </marker>
               </defs>
 
               {/* Grid Background Pattern */}
-              <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="currentColor" strokeOpacity="0.04" />
+              <pattern
+                id="grid"
+                width="30"
+                height="30"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 30 0 L 0 0 0 30"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.04"
+                />
               </pattern>
               <rect width="850" height="550" fill="url(#grid)" />
 
@@ -366,15 +419,39 @@ export const NetworkGraphPage: React.FC = () => {
                 const tgt = nodePositions.get(edge.target);
                 if (!src || !tgt) return null;
 
-                const isCritical = edge.risk_level === 'CRITICAL';
-                const isHigh = edge.risk_level === 'HIGH';
-                const strokeColor = isCritical ? '#B84A3B' : isHigh ? '#C96B35' : '#A99B89';
-                const strokeWidth = Math.max(1.2, Math.min(4.5, (edge.amount / 20000) * 3));
-                const marker = isCritical ? 'url(#arrow-critical)' : isHigh ? 'url(#arrow-high)' : 'url(#arrow-normal)';
+                const isCritical = edge.risk_level === "CRITICAL";
+                const isHigh = edge.risk_level === "HIGH";
+                const strokeColor = isCritical
+                  ? "#fa536a"
+                  : isHigh
+                    ? "#10bad1"
+                    : "#7991ac";
+                const strokeWidth = 0.9 + edge.risk_score / 65;
+                const marker = isCritical
+                  ? "url(#arrow-critical)"
+                  : isHigh
+                    ? "url(#arrow-high)"
+                    : "url(#arrow-normal)";
                 const isSelected = selectedEdge?.id === edge.id;
 
                 return (
-                  <g key={edge.id} className="cursor-pointer group" onClick={() => setSelectedEdge(edge)}>
+                  <g
+                    key={edge.id}
+                    className="cursor-pointer group"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={edge.transaction_id}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        setSelectedNode(null);
+                        setSelectedEdge(edge);
+                      }
+                    }}
+                    onClick={() => {
+                      setSelectedNode(null);
+                      setSelectedEdge(edge);
+                    }}
+                  >
                     <line
                       x1={src.x}
                       y1={src.y}
@@ -382,7 +459,12 @@ export const NetworkGraphPage: React.FC = () => {
                       y2={tgt.y}
                       stroke={strokeColor}
                       strokeWidth={isSelected ? strokeWidth + 2 : strokeWidth}
-                      strokeOpacity={isSelected ? 1.0 : 0.65}
+                      strokeOpacity={
+                        isSelected ||
+                        [edge.source, edge.target].includes(selectedNode?.id)
+                          ? 1
+                          : 0.35
+                      }
                       markerEnd={marker}
                       className="transition-all duration-150 group-hover:stroke-opacity-100"
                     />
@@ -395,13 +477,16 @@ export const NetworkGraphPage: React.FC = () => {
                 const pt = nodePositions.get(node.id);
                 if (!pt) return null;
 
-                const isSender = node.type === 'sender';
+                const isSender = node.type === "sender";
                 const isMule = node.is_mule_suspect;
                 const isSelected = selectedNode?.id === node.id;
-                const radius = isMule ? 16 : isSender ? 12 : 14;
+                const radius = Math.min(
+                  isMule ? 13 : 10,
+                  Math.max(4, 400 / limit),
+                );
 
-                let fillColor = isSender ? '#C96B35' : '#292520';
-                if (isMule) fillColor = '#B84A3B';
+                let fillColor = isSender ? "#10bad1" : "#5175b1";
+                if (isMule) fillColor = "#fa536a";
 
                 return (
                   <g
@@ -411,18 +496,27 @@ export const NetworkGraphPage: React.FC = () => {
                       setSelectedNode(node);
                       setSelectedEdge(null);
                     }}
-                    className="cursor-pointer transition-transform hover:scale-125"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={node.label}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        setSelectedNode(node);
+                        setSelectedEdge(null);
+                      }
+                    }}
+                    className="cursor-pointer hover:brightness-150"
                   >
-                    {/* Mule Pulse Ring */}
+                    <title>{node.label}</title>
                     {isMule && (
                       <circle
                         r={radius + 6}
                         fill="none"
-                        stroke="#B84A3B"
+                        stroke="#fa536a"
                         strokeWidth="1.5"
                         strokeDasharray="3,3"
                         className="animate-spin"
-                        style={{ animationDuration: '6s' }}
+                        style={{ animationDuration: "6s" }}
                       />
                     )}
 
@@ -431,7 +525,7 @@ export const NetworkGraphPage: React.FC = () => {
                       <circle
                         r={radius + 4}
                         fill="none"
-                        stroke="#C96B35"
+                        stroke="#10bad1"
                         strokeWidth="2.5"
                       />
                     )}
@@ -440,20 +534,27 @@ export const NetworkGraphPage: React.FC = () => {
                     <circle
                       r={radius}
                       fill={fillColor}
-                      stroke="#FFF9F0"
+                      stroke="#ffffff"
                       strokeWidth="2"
                       className="shadow-soft"
                     />
 
                     {/* Icon or Label */}
-                    <text
-                      y={radius + 12}
-                      textAnchor="middle"
-                      className="text-[9px] font-mono fill-current font-medium pointer-events-none select-none"
-                      fill={isSelected ? '#C96B35' : '#706456'}
-                    >
-                      {node.label.length > 12 ? node.label.slice(0, 10) + '...' : node.label}
-                    </text>
+                    {(isSelected || (isSender && limit <= 45)) && (
+                      <text
+                        y={radius + 13}
+                        stroke="var(--panel)"
+                        strokeWidth="4"
+                        paintOrder="stroke"
+                        textAnchor="middle"
+                        className="text-[9px] font-mono fill-current font-medium pointer-events-none select-none"
+                        fill={isSelected ? "#10bad1" : "#536885"}
+                      >
+                        {node.label.length > 12
+                          ? node.label.slice(0, 10) + "..."
+                          : node.label}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -467,43 +568,66 @@ export const NetworkGraphPage: React.FC = () => {
             <div className="p-5 rounded-2xl bg-surface border border-taupe/25 shadow-soft space-y-4 animate-in fade-in duration-200">
               <div className="flex items-center justify-between pb-3 border-b border-taupe/15">
                 <div className="flex items-center gap-2">
-                  <div className={`p-2 rounded-xl text-white ${selectedNode.is_mule_suspect ? 'bg-alert-red' : 'bg-accent'}`}>
-                    {selectedNode.type === 'sender' ? <User className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
+                  <div
+                    className={`p-2 rounded-xl text-white ${selectedNode.is_mule_suspect ? "bg-alert-red" : "bg-accent"}`}
+                  >
+                    {selectedNode.type === "sender" ? (
+                      <User className="w-4 h-4" />
+                    ) : (
+                      <Building2 className="w-4 h-4" />
+                    )}
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-text-main leading-tight">{selectedNode.label}</h3>
-                    <span className="text-[10px] font-mono text-taupe">{selectedNode.id}</span>
+                    <h3 className="font-bold text-sm text-text-main leading-tight">
+                      {selectedNode.label}
+                    </h3>
+                    <span className="text-[10px] font-mono text-taupe">
+                      {selectedNode.id}
+                    </span>
                   </div>
                 </div>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase ${
                     selectedNode.is_mule_suspect
-                      ? 'bg-alert-red/20 text-alert-red border border-alert-red/30'
-                      : 'bg-accent/20 text-accent border border-accent/30'
+                      ? "bg-alert-red/20 text-alert-red border border-alert-red/30"
+                      : "bg-accent/20 text-accent border border-accent/30"
                   }`}
                 >
-                  {selectedNode.is_mule_suspect ? 'Mule Suspect' : selectedNode.type}
+                  {selectedNode.is_mule_suspect
+                    ? "Mule Suspect"
+                    : selectedNode.type}
                 </span>
               </div>
 
               {/* Node Summary Metrics */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 rounded-xl bg-background/60 border border-taupe/20">
-                  <span className="text-[10px] text-taupe uppercase block">Total Volume</span>
+                  <span className="text-[10px] text-taupe uppercase block">
+                    Total Volume
+                  </span>
                   <strong className="font-mono text-sm text-text-main">
-                    ₹{selectedNode.total_amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    ₹
+                    {selectedNode.total_amount.toLocaleString("en-IN", {
+                      maximumFractionDigits: 0,
+                    })}
                   </strong>
                 </div>
                 <div className="p-2.5 rounded-xl bg-background/60 border border-taupe/20">
-                  <span className="text-[10px] text-taupe uppercase block">Transfers</span>
-                  <strong className="font-mono text-sm text-text-main">{selectedNode.transaction_count} txns</strong>
+                  <span className="text-[10px] text-taupe uppercase block">
+                    Transfers
+                  </span>
+                  <strong className="font-mono text-sm text-text-main">
+                    {selectedNode.transaction_count} txns
+                  </strong>
                 </div>
               </div>
 
               {selectedNode.city && (
                 <div className="text-xs text-taupe flex items-center justify-between">
                   <span>Location City:</span>
-                  <strong className="text-text-main font-mono">{selectedNode.city}</strong>
+                  <strong className="text-text-main font-mono">
+                    {selectedNode.city}
+                  </strong>
                 </div>
               )}
 
@@ -511,7 +635,9 @@ export const NetworkGraphPage: React.FC = () => {
               <div className="space-y-2 pt-2 border-t border-taupe/15">
                 <h4 className="text-xs font-semibold text-charcoal flex items-center justify-between">
                   <span>Connected Transfers ({connectedEdges.length})</span>
-                  <span className="text-[10px] text-taupe font-mono">Click to open forensic review</span>
+                  <span className="text-[10px] text-taupe font-mono">
+                    Click to open forensic review
+                  </span>
                 </h4>
 
                 <div className="max-h-[260px] overflow-y-auto space-y-1.5 pr-1">
@@ -526,14 +652,22 @@ export const NetworkGraphPage: React.FC = () => {
                           {e.transaction_id}
                         </div>
                         <div className="text-[10px] text-taupe">
-                          {e.source === selectedNode.id ? `To ${e.target}` : `From ${e.source}`}
+                          {e.source === selectedNode.id
+                            ? `To ${e.target}`
+                            : `From ${e.source}`}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-mono font-bold text-text-main">₹{e.amount.toLocaleString()}</div>
-                        <span className={`text-[9px] font-mono font-bold px-1 py-0.2 rounded ${
-                          e.risk_level === 'CRITICAL' ? 'bg-alert-red/20 text-alert-red' : 'bg-accent/20 text-accent'
-                        }`}>
+                        <div className="font-mono font-bold text-text-main">
+                          ₹{e.amount.toLocaleString()}
+                        </div>
+                        <span
+                          className={`text-[9px] font-mono font-bold px-1 py-0.2 rounded ${
+                            e.risk_level === "CRITICAL"
+                              ? "bg-alert-red/20 text-alert-red"
+                              : "bg-accent/20 text-accent"
+                          }`}
+                        >
                           {e.risk_score} pts
                         </span>
                       </div>
@@ -545,10 +679,13 @@ export const NetworkGraphPage: React.FC = () => {
           ) : (
             <div className="p-8 rounded-2xl bg-surface border border-taupe/25 shadow-soft text-center space-y-3">
               <Share2 className="w-8 h-8 text-taupe mx-auto" />
-              <h4 className="font-semibold text-sm text-text-main">Select Any Graph Node</h4>
+              <h4 className="font-semibold text-sm text-text-main">
+                Select Any Graph Node
+              </h4>
               <p className="text-xs text-taupe leading-relaxed">
-                Click a sender, merchant, or suspected mule hub node on the canvas to inspect connected transaction
-                edges, forensic risk signals, and relationship clusters.
+                Click a sender, merchant, or suspected mule hub node on the
+                canvas to inspect connected transaction edges, forensic risk
+                signals, and relationship clusters.
               </p>
             </div>
           )}
@@ -557,19 +694,39 @@ export const NetworkGraphPage: React.FC = () => {
           {selectedEdge && (
             <div className="p-4 rounded-xl bg-background border border-accent/30 shadow-soft space-y-2 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-accent font-bold">Selected Edge: {selectedEdge.transaction_id}</span>
-                <button onClick={() => handleOpenTransaction(selectedEdge.transaction_id)} className="text-accent hover:underline flex items-center gap-1 text-[11px]">
+                <span className="font-mono text-accent font-bold">
+                  Selected Edge: {selectedEdge.transaction_id}
+                </span>
+                <button
+                  onClick={() =>
+                    handleOpenTransaction(selectedEdge.transaction_id)
+                  }
+                  className="text-accent hover:underline flex items-center gap-1 text-[11px]"
+                >
                   <span>Review Drawer</span>
                   <ExternalLink className="w-3 h-3" />
                 </button>
               </div>
               <div className="flex items-center justify-between text-xs text-taupe">
-                <span>Amount: <strong className="text-text-main font-mono">₹{selectedEdge.amount.toLocaleString()}</strong></span>
-                <span>Risk: <strong className="text-alert-red font-mono">{selectedEdge.risk_score}/100 ({selectedEdge.risk_level})</strong></span>
+                <span>
+                  Amount:{" "}
+                  <strong className="text-text-main font-mono">
+                    ₹{selectedEdge.amount.toLocaleString()}
+                  </strong>
+                </span>
+                <span>
+                  Risk:{" "}
+                  <strong className="text-alert-red font-mono">
+                    {selectedEdge.risk_score}/100 ({selectedEdge.risk_level})
+                  </strong>
+                </span>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
                 {selectedEdge.signals.map((sig, idx) => (
-                  <span key={idx} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-surface border border-taupe/20 text-taupe">
+                  <span
+                    key={idx}
+                    className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-surface border border-taupe/20 text-taupe"
+                  >
                     {sig}
                   </span>
                 ))}

@@ -1,0 +1,9 @@
+{
+ "installCommand":"npm ci --prefix frontend",
+ "buildCommand":"npm run build --prefix frontend",
+ "outputDirectory":"frontend/dist",
+ "regions":["bom1"],
+ "functions":{"api/index.py":{"includeFiles":"backend/app/**","maxDuration":60}},
+ "rewrites":[{"source":"/api/(.*)","destination":"/api/index.py"},{"source":"/(.*)","destination":"/index.html"}],
+ "headers":[{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"same-origin"},{"key":"Permissions-Policy","value":"camera=(),microphone=(),geolocation=()"}]}]
+}

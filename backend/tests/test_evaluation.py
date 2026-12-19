@@ -1,6 +1,6 @@
-import pytest
 import pandas as pd
 from app.services.evaluation import compute_model_metrics, compute_method_agreement
+
 
 def test_evaluation_metrics_arithmetic():
     y_true = pd.Series([True, True, False, False, True])
@@ -8,7 +8,7 @@ def test_evaluation_metrics_arithmetic():
     amounts = pd.Series([100.0, 200.0, 50.0, 75.0, 300.0])
 
     metrics = compute_model_metrics(y_true, y_pred, "TestModel", amounts)
-    
+
     # TP: [0, 4] -> 2
     # FP: [3] -> 1
     # FN: [1] -> 1
@@ -20,6 +20,7 @@ def test_evaluation_metrics_arithmetic():
     assert metrics["precision"] == round((2 / 3) * 100, 2)
     assert metrics["recall"] == round((2 / 3) * 100, 2)
     assert metrics["evaluation_sample_size"] == 5
+
 
 def test_method_agreement_logic():
     iqr = pd.Series([True, False, True])

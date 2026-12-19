@@ -1,12 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  BellRing, Filter, ShieldAlert, CheckCircle2, Clock,
-  ArrowRight, Search, RotateCcw, AlertTriangle, UserCheck,
-  ChevronRight, ExternalLink
-} from 'lucide-react';
-import { api } from '../services/api';
-import type { Transaction, Investigation } from '../types';
-import { TransactionModal } from '../components/TransactionModal';
+  BellRing,
+  Filter,
+  ShieldAlert,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  Search,
+  RotateCcw,
+  AlertTriangle,
+  UserCheck,
+  ChevronRight,
+  ExternalLink,
+} from "lucide-react";
+import { api } from "../services/api";
+import type { Transaction, Investigation } from "../types";
+import { TransactionModal } from "../components/TransactionModal";
 
 export const AlertCenterPage: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -15,9 +24,9 @@ export const AlertCenterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [riskTier, setRiskTier] = useState<string>('all');
-  const [reviewStatus, setReviewStatus] = useState<string>('all');
-  const [search, setSearch] = useState<string>('');
+  const [riskTier, setRiskTier] = useState<string>("all");
+  const [reviewStatus, setReviewStatus] = useState<string>("all");
+  const [search, setSearch] = useState<string>("");
   const [page, setPage] = useState<number>(1);
 
   // Modal inspection
@@ -30,17 +39,18 @@ export const AlertCenterPage: React.FC = () => {
       const res = await api.getTransactions({
         page,
         pageSize: 25,
-        riskLevel: riskTier === 'all' ? undefined : riskTier,
-        reviewStatus: reviewStatus === 'all' ? undefined : reviewStatus,
+        alertsOnly: true,
+        riskLevel: riskTier === "all" ? undefined : riskTier,
+        reviewStatus: reviewStatus === "all" ? undefined : reviewStatus,
         search: search.trim() || undefined,
-        sortBy: 'ensemble_risk_score',
-        sortOrder: 'desc',
+        sortBy: "ensemble_risk_score",
+        sortOrder: "desc",
       });
-      // Filter for alerts (score >= 40 or High/Critical)
+
       setTransactions(res.transactions);
       setTotalAlerts(res.total);
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch alert triage queue.');
+      setError(err.message || "Failed to fetch alert triage queue.");
     } finally {
       setLoading(false);
     }
@@ -51,8 +61,11 @@ export const AlertCenterPage: React.FC = () => {
   }, [page, riskTier, reviewStatus, search]);
 
   const handleUpdate = (updated: Investigation) => {
+    fetchAlerts();
     setTransactions((prev) =>
-      prev.map((t) => (t.id === updated.transaction_id ? { ...t, investigation: updated } : t))
+      prev.map((t) =>
+        t.id === updated.transaction_id ? { ...t, investigation: updated } : t,
+      ),
     );
     if (selectedTxn && selectedTxn.id === updated.transaction_id) {
       setSelectedTxn({ ...selectedTxn, investigation: updated });
@@ -69,10 +82,11 @@ export const AlertCenterPage: React.FC = () => {
             OPERATIONAL ALERT CENTER
           </span>
           <h1 className="text-3xl font-bold font-editorial text-text-main mt-0.5">
-            Active Anomaly Triage & SLA Queue
+            Alert centre
           </h1>
           <p className="text-xs text-charcoal/80 mt-1">
-            Prioritized alert triage desk for human investigator review, multi-model consensus, and audit trails.
+            Review high and critical scores first. Your notes and decisions stay
+            private.
           </p>
         </div>
 
@@ -103,10 +117,15 @@ export const AlertCenterPage: React.FC = () => {
               }}
               className="bg-transparent text-charcoal font-medium focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-surface">All Risk Alerts</option>
-              <option value="CRITICAL" className="bg-surface">Critical Only</option>
-              <option value="HIGH" className="bg-surface">High Only</option>
-              <option value="MEDIUM" className="bg-surface">Medium Only</option>
+              <option value="all" className="bg-surface">
+                All Risk Alerts
+              </option>
+              <option value="CRITICAL" className="bg-surface">
+                Critical Only
+              </option>
+              <option value="HIGH" className="bg-surface">
+                High Only
+              </option>
             </select>
           </div>
 
@@ -120,12 +139,24 @@ export const AlertCenterPage: React.FC = () => {
               }}
               className="bg-transparent text-charcoal font-medium focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-surface">All Review States</option>
-              <option value="New" className="bg-surface">New (Unreviewed)</option>
-              <option value="Under Review" className="bg-surface">Under Review</option>
-              <option value="Reviewed" className="bg-surface">Reviewed</option>
-              <option value="Escalated" className="bg-surface">Escalated</option>
-              <option value="Closed" className="bg-surface">Closed</option>
+              <option value="all" className="bg-surface">
+                All Review States
+              </option>
+              <option value="New" className="bg-surface">
+                New (Unreviewed)
+              </option>
+              <option value="Under Review" className="bg-surface">
+                Under Review
+              </option>
+              <option value="Reviewed" className="bg-surface">
+                Reviewed
+              </option>
+              <option value="Escalated" className="bg-surface">
+                Escalated
+              </option>
+              <option value="Closed" className="bg-surface">
+                Closed
+              </option>
             </select>
           </div>
 
@@ -134,7 +165,9 @@ export const AlertCenterPage: React.FC = () => {
             className="p-2 rounded-xl bg-surface border border-taupe/20 text-charcoal hover:text-accent shadow-soft transition-all"
             title="Refresh Alert Queue"
           >
-            <RotateCcw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RotateCcw
+              className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -143,11 +176,13 @@ export const AlertCenterPage: React.FC = () => {
       <div className="p-6 rounded-2xl bg-surface border border-taupe/25 shadow-soft space-y-4">
         <div className="flex items-center justify-between text-xs text-taupe">
           <span>
-            Queue Count: <strong className="text-text-main font-mono">{totalAlerts}</strong> Priority Alerts
+            Queue Count:{" "}
+            <strong className="text-text-main font-mono">{totalAlerts}</strong>{" "}
+            Priority Alerts
           </span>
           <span className="flex items-center gap-1 text-[11px] text-accent">
             <Clock className="w-3.5 h-3.5" />
-            SLA Standard: Critical cases require review within 2 hours
+            High ≥ 60 · Critical ≥ 80
           </span>
         </div>
 
@@ -176,48 +211,80 @@ export const AlertCenterPage: React.FC = () => {
               )}
               {transactions.map((t) => {
                 const score = t.detection?.ensemble_risk_score || 0;
-                const status = t.investigation?.review_status || 'New';
-                const isCritical = score >= 75;
+                const status = t.investigation?.review_status || "New";
+                const isCritical = score >= 80;
 
                 return (
-                  <tr key={t.id} className="hover:bg-surface/60 transition-colors">
-                    <td className="py-2.5 px-3 font-mono font-bold text-accent">{t.id}</td>
+                  <tr
+                    key={t.id}
+                    className="hover:bg-surface/60 transition-colors"
+                  >
+                    <td className="py-2.5 px-3 font-mono font-bold text-accent">
+                      {t.id}
+                    </td>
                     <td className="py-2.5 px-3 font-mono text-[11px] text-taupe whitespace-nowrap">
-                      {new Date(t.timestamp).toLocaleDateString()} {new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(t.timestamp).toLocaleDateString()}{" "}
+                      {new Date(t.timestamp).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-medium text-text-main">{t.sender_name}</div>
-                      <div className="text-[10px] text-taupe">{t.location_city} ({t.device_type})</div>
+                      <div className="font-medium text-text-main">
+                        {t.sender_name}
+                      </div>
+                      <div className="text-[10px] text-taupe">
+                        {t.location_city} ({t.device_type})
+                      </div>
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-medium text-text-main">{t.receiver_name}</div>
-                      <div className="text-[10px] text-taupe capitalize">{t.merchant_category.replace(/_/g, ' ')}</div>
+                      <div className="font-medium text-text-main">
+                        {t.receiver_name}
+                      </div>
+                      <div className="text-[10px] text-taupe capitalize">
+                        {t.merchant_category.replace(/_/g, " ")}
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 font-mono font-bold text-text-main text-right">
-                      ₹{t.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹
+                      {t.amount.toLocaleString("en-IN", {
+                        minimumFractionDigits: 2,
+                      })}
                     </td>
                     <td className="py-2.5 px-3 font-mono font-bold">
-                      <span className={isCritical ? 'text-alert-red' : score >= 50 ? 'text-accent' : 'text-amber-600'}>
+                      <span
+                        className={
+                          isCritical
+                            ? "text-alert-red"
+                            : score >= 60
+                              ? "text-accent"
+                              : "text-amber-600"
+                        }
+                      >
                         {score}/100
                       </span>
                     </td>
                     <td className="py-2.5 px-3">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase ${
-                          status === 'Escalated'
-                            ? 'bg-alert-red/20 text-alert-red border border-alert-red/30'
-                            : status === 'Reviewed' || status === 'Closed'
-                            ? 'bg-sage/20 text-sage border border-sage/30'
-                            : status === 'Under Review'
-                            ? 'bg-accent/20 text-accent border border-accent/30'
-                            : 'bg-taupe/20 text-charcoal border border-taupe/30'
+                          status === "Escalated"
+                            ? "bg-alert-red/20 text-alert-red border border-alert-red/30"
+                            : status === "Reviewed" || status === "Closed"
+                              ? "bg-sage/20 text-sage border border-sage/30"
+                              : status === "Under Review"
+                                ? "bg-accent/20 text-accent border border-accent/30"
+                                : "bg-taupe/20 text-charcoal border border-taupe/30"
                         }`}
                       >
                         {status}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-taupe text-[11px] truncate max-w-[160px]">
-                      {t.investigation?.analyst_notes || <span className="italic text-taupe/50">None documented</span>}
+                      {t.investigation?.analyst_notes || (
+                        <span className="italic text-taupe/50">
+                          None documented
+                        </span>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       <button
@@ -247,7 +314,7 @@ export const AlertCenterPage: React.FC = () => {
             </button>
             <button
               onClick={() => setPage((p) => p + 1)}
-              disabled={transactions.length < 25}
+              disabled={page * 25 >= totalAlerts}
               className="px-3 py-1 rounded-lg bg-surface border border-taupe/20 disabled:opacity-40"
             >
               Next

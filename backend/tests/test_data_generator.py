@@ -1,10 +1,9 @@
-import pytest
-import pandas as pd
 from app.services.data_generator import generate_synthetic_transactions
+
 
 def test_synthetic_data_generation():
     df, report = generate_synthetic_transactions(total_records=200, random_seed=42)
-    
+
     assert len(df) == 200
     assert report["duplicate_ids"] == 0
     assert len(report["null_counts"]) == 0

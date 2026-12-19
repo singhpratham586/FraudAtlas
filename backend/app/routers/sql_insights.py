@@ -7,10 +7,12 @@ from app.services.sql_library import SQL_QUERIES, execute_analytical_query
 
 router = APIRouter(prefix="/sql-insights", tags=["SQL Insights"])
 
+
 @router.get("", response_model=List[SQLQueryItem])
 def get_sql_query_catalog():
     """Returns the library of predefined analytical SQL queries."""
     return [SQLQueryItem(**q) for q in SQL_QUERIES]
+
 
 @router.get("/{query_id}/execute", response_model=SQLQueryResult)
 def run_sql_query(query_id: int, db: Session = Depends(get_db)):
@@ -21,4 +23,6 @@ def run_sql_query(query_id: int, db: Session = Depends(get_db)):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database execution error: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail="The catalogue query could not run."
+        )

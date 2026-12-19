@@ -1,7 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { X, ShieldAlert, CheckCircle2, Clock, MapPin, Smartphone, User, ArrowRight, Save, AlertCircle, History, UserCheck, ShieldCheck } from 'lucide-react';
-import { Transaction, Investigation, AuditEvent } from '../types';
-import { api } from '../services/api';
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  ShieldAlert,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Smartphone,
+  User,
+  ArrowRight,
+  Save,
+  AlertCircle,
+  History,
+  UserCheck,
+  ShieldCheck,
+} from "lucide-react";
+import { Transaction, Investigation, AuditEvent } from "../types";
+import { api } from "../services/api";
 
 interface TransactionModalProps {
   transaction: Transaction | null;
@@ -14,11 +28,33 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onClose,
   onUpdate,
 }) => {
-  if (!transaction) return null;
+  return transaction ? (
+    <InvestigationPanel
+      key={transaction.id}
+      transaction={transaction}
+      onClose={onClose}
+      onUpdate={onUpdate}
+    />
+  ) : null;
+};
+function InvestigationPanel({
+  transaction,
+  onClose,
+  onUpdate,
+}: TransactionModalProps & { transaction: Transaction }) {
+  useEffect(() => {
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [onClose]);
 
-  const currentStatus = transaction.investigation?.review_status || 'New';
+  const currentStatus = transaction.investigation?.review_status || "New";
   const [reviewStatus, setReviewStatus] = useState<string>(currentStatus);
-  const [notes, setNotes] = useState<string>(transaction.investigation?.analyst_notes || '');
+  const [notes, setNotes] = useState<string>(
+    transaction.investigation?.analyst_notes || "",
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
@@ -31,7 +67,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       const events = await api.getAuditTrail(transaction.id);
       setAuditEvents(events);
     } catch (err) {
-      console.error('Failed to load audit trail:', err);
+      console.error("Failed to load audit trail:", err);
     } finally {
       setIsLoadingAudit(false);
     }
@@ -39,13 +75,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   useEffect(() => {
     if (transaction?.id) {
-      setReviewStatus(transaction.investigation?.review_status || 'New');
-      setNotes(transaction.investigation?.analyst_notes || '');
+      setReviewStatus(transaction.investigation?.review_status || "New");
+      setNotes(transaction.investigation?.analyst_notes || "");
       fetchAuditEvents();
     }
   }, [transaction?.id]);
 
-  const riskLevel = transaction.detection?.risk_level || 'LOW';
+  const riskLevel = transaction.detection?.risk_level || "LOW";
   const riskScore = transaction.detection?.ensemble_risk_score || 0;
 
   const handleSave = async () => {
@@ -55,14 +91,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       const updated = await api.updateInvestigation(transaction.id, {
         review_status: reviewStatus,
         analyst_notes: notes,
-        analyst_id: 'analyst_vikram',
       });
       onUpdate(updated);
       setSaveSuccess(true);
       await fetchAuditEvents();
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
-      alert('Failed to update investigation status: ' + err);
+      alert("Failed to update investigation status: " + err);
     } finally {
       setIsSaving(false);
     }
@@ -70,36 +105,45 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const getRiskBadge = (level: string) => {
     switch (level) {
-      case 'CRITICAL':
-        return 'bg-alert/15 text-alert border-alert/30';
-      case 'HIGH':
-        return 'bg-accent/15 text-accent-dark border-accent/30';
-      case 'MEDIUM':
-        return 'bg-taupe/20 text-charcoal border-taupe/30';
+      case "CRITICAL":
+        return "bg-alert/15 text-alert border-alert/30";
+      case "HIGH":
+        return "bg-accent/15 text-accent-dark border-accent/30";
+      case "MEDIUM":
+        return "bg-taupe/20 text-charcoal border-taupe/30";
       default:
-        return 'bg-sage/15 text-sage border-sage/30';
+        return "bg-sage/15 text-sage border-sage/30";
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-charcoal/40 backdrop-blur-sm flex justify-end">
+    <div
+      role="dialog"
+      aria-label="Transaction details"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex justify-end"
+    >
       <div className="w-full max-w-2xl bg-surface min-h-screen p-6 sm:p-8 flex flex-col shadow-elevated border-l border-taupe/20 animate-in slide-in-from-right duration-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-6 border-b border-taupe/20">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono text-xs text-taupe">{transaction.id}</span>
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="font-mono text-xs text-taupe">
+                {transaction.id}
+              </span>
               <span
                 className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${getRiskBadge(
-                  riskLevel
+                  riskLevel,
                 )}`}
               >
                 {riskLevel} RISK ({riskScore.toFixed(1)}/100)
               </span>
             </div>
-            <h3 className="text-xl font-bold text-text-main">Transaction Investigation Dossier</h3>
+            <h3 className="text-xl font-bold text-text-main">
+              Transaction details
+            </h3>
           </div>
           <button
+            aria-label="Close transaction"
             onClick={onClose}
             className="p-2 rounded-lg hover:bg-surface-subtle text-taupe hover:text-text-main transition-colors"
           >
@@ -114,25 +158,35 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15">
               <span className="text-[11px] text-taupe block">Amount</span>
               <span className="font-tabular font-bold text-lg text-text-main">
-                ₹{transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                ₹
+                {transaction.amount.toLocaleString("en-IN", {
+                  minimumFractionDigits: 2,
+                })}
               </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15">
-              <span className="text-[11px] text-taupe block">Historical Baseline</span>
+              <span className="text-[11px] text-taupe block">
+                Historical Baseline
+              </span>
               <span className="font-tabular font-medium text-sm text-charcoal">
-                ₹{transaction.user_historical_mean.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                ₹
+                {transaction.user_historical_mean.toLocaleString("en-IN", {
+                  minimumFractionDigits: 2,
+                })}
               </span>
               <span className="text-[10px] text-accent block font-mono">
                 {transaction.amount_to_mean_ratio}x user mean
               </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15">
-              <span className="text-[11px] text-taupe block">1-Hour Velocity</span>
+              <span className="text-[11px] text-taupe block">
+                1-Hour Velocity
+              </span>
               <span className="font-tabular font-bold text-sm text-text-main">
                 {transaction.rolling_count_1h} txns
               </span>
               <span className="text-[10px] text-taupe block">
-                (₹{transaction.rolling_amount_1h.toLocaleString('en-IN')})
+                (₹{transaction.rolling_amount_1h.toLocaleString("en-IN")})
               </span>
             </div>
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15">
@@ -157,14 +211,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
                 <div>
                   <span className="text-xs text-taupe block">Sender</span>
-                  <span className="font-semibold text-sm text-text-main">{transaction.sender_name}</span>
-                  <span className="text-[10px] font-mono text-taupe block">{transaction.sender_id}</span>
+                  <span className="font-semibold text-sm text-text-main">
+                    {transaction.sender_name}
+                  </span>
+                  <span className="text-[10px] font-mono text-taupe block">
+                    {transaction.sender_id}
+                  </span>
                 </div>
               </div>
 
               <div className="flex flex-col items-center">
                 <ArrowRight className="w-5 h-5 text-accent" />
-                <span className="text-[10px] font-mono text-taupe">{transaction.channel}</span>
+                <span className="text-[10px] font-mono text-taupe">
+                  {transaction.channel}
+                </span>
               </div>
 
               <div className="flex items-center gap-3">
@@ -173,11 +233,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
                 <div>
                   <span className="text-xs text-taupe block">
-                    {transaction.receiver_type === 'merchant' ? 'Merchant' : 'Beneficiary'}
+                    {transaction.receiver_type === "merchant"
+                      ? "Merchant"
+                      : "Beneficiary"}
                   </span>
-                  <span className="font-semibold text-sm text-text-main">{transaction.receiver_name}</span>
+                  <span className="font-semibold text-sm text-text-main">
+                    {transaction.receiver_name}
+                  </span>
                   <span className="text-[10px] font-mono text-taupe block">
-                    {transaction.merchant_category.replace('_', ' ').toUpperCase()}
+                    {transaction.merchant_category
+                      .replace("_", " ")
+                      .toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -189,8 +255,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15 flex items-start gap-3">
               <MapPin className="w-4 h-4 text-accent mt-0.5" />
               <div>
-                <span className="text-xs font-semibold text-text-main block">Geographic Location</span>
-                <span className="text-xs text-charcoal">{transaction.location_city}</span>
+                <span className="text-xs font-semibold text-text-main block">
+                  Geographic Location
+                </span>
+                <span className="text-xs text-charcoal">
+                  {transaction.location_city}
+                </span>
                 {transaction.is_location_changed && (
                   <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-alert/15 text-alert">
                     Abrupt City Hop Detected
@@ -202,7 +272,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15 flex items-start gap-3">
               <Smartphone className="w-4 h-4 text-accent mt-0.5" />
               <div>
-                <span className="text-xs font-semibold text-text-main block">Device & Channel</span>
+                <span className="text-xs font-semibold text-text-main block">
+                  Device & Channel
+                </span>
                 <span className="text-xs text-charcoal">
                   {transaction.device_type} • {transaction.device_id}
                 </span>
@@ -224,36 +296,48 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             {/* Method 1: IQR */}
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-text-main">Method 1: IQR Outlier Test</span>
+                <span className="text-xs font-semibold text-text-main">
+                  Method 1: IQR Outlier Test
+                </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                    transaction.detection?.iqr_flag ? 'bg-alert/15 text-alert' : 'bg-taupe/15 text-taupe'
+                    transaction.detection?.iqr_flag
+                      ? "bg-alert/15 text-alert"
+                      : "bg-taupe/15 text-taupe"
                   }`}
                 >
-                  {transaction.detection?.iqr_flag ? 'FLAGGED OUTLIER' : 'NORMAL RANGE'}
+                  {transaction.detection?.iqr_flag
+                    ? "FLAGGED OUTLIER"
+                    : "NORMAL RANGE"}
                 </span>
               </div>
               <p className="text-[11px] text-taupe leading-relaxed">
-                {transaction.detection?.iqr_reason || 'Transaction amount is within the expected IQR envelope.'}
+                {transaction.detection?.iqr_reason ||
+                  "Transaction amount is within the expected IQR envelope."}
               </p>
             </div>
 
             {/* Method 2: Isolation Forest */}
             <div className="p-3 rounded-xl bg-surface-subtle border border-taupe/15 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-text-main">Method 2: Isolation Forest</span>
+                <span className="text-xs font-semibold text-text-main">
+                  Method 2: Isolation Forest
+                </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                    transaction.detection?.iforest_flag ? 'bg-alert/15 text-alert' : 'bg-taupe/15 text-taupe'
+                    transaction.detection?.iforest_flag
+                      ? "bg-alert/15 text-alert"
+                      : "bg-taupe/15 text-taupe"
                   }`}
                 >
                   {transaction.detection?.iforest_flag
                     ? `FLAGGED (Score: ${transaction.detection.iforest_score})`
-                    : 'INLIER'}
+                    : "INLIER"}
                 </span>
               </div>
               <p className="text-[11px] text-taupe leading-relaxed">
-                {transaction.detection?.iforest_reason || 'Multi-feature isolation trees did not isolate this record.'}
+                {transaction.detection?.iforest_reason ||
+                  "Multi-feature isolation trees did not isolate this record."}
               </p>
             </div>
 
@@ -265,15 +349,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                    transaction.detection?.timeseries_flag ? 'bg-alert/15 text-alert' : 'bg-taupe/15 text-taupe'
+                    transaction.detection?.timeseries_flag
+                      ? "bg-alert/15 text-alert"
+                      : "bg-taupe/15 text-taupe"
                   }`}
                 >
-                  {transaction.detection?.timeseries_flag ? 'VELOCITY BREACH' : 'BASELINE CONGRUENT'}
+                  {transaction.detection?.timeseries_flag
+                    ? "VELOCITY BREACH"
+                    : "BASELINE CONGRUENT"}
                 </span>
               </div>
               <p className="text-[11px] text-taupe leading-relaxed">
                 {transaction.detection?.timeseries_reason ||
-                  'No velocity anomaly or extreme baseline deviation observed.'}
+                  "No velocity anomaly or extreme baseline deviation observed."}
               </p>
             </div>
           </div>
@@ -287,11 +375,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                   transaction.is_fraud_simulated
-                    ? 'bg-alert text-white'
-                    : 'bg-sage text-white'
+                    ? "bg-alert text-white"
+                    : "bg-sage text-white"
                 }`}
               >
-                {transaction.is_fraud_simulated ? 'SIMULATED FRAUD' : 'SIMULATED LEGITIMATE'}
+                {transaction.is_fraud_simulated
+                  ? "SIMULATED FRAUD"
+                  : "SIMULATED LEGITIMATE"}
               </span>
               <span className="font-mono text-[11px] text-taupe">
                 Scenario Tag: {transaction.fraud_scenario_tag}
@@ -308,26 +398,33 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
             <div>
               <label className="text-xs font-medium text-charcoal block mb-1">
-                Investigation Status:
+                Investigation status
               </label>
               <select
+                aria-label="Review status"
                 value={reviewStatus}
                 onChange={(e) => setReviewStatus(e.target.value)}
                 className="w-full text-xs sm:text-sm p-2.5 rounded-lg bg-surface-subtle border border-taupe/30 text-text-main focus:outline-none focus:border-accent"
               >
                 <option value="New">New (Unassigned)</option>
-                <option value="Under Review">Under Review (Analyst Assigned)</option>
+                <option value="Under Review">
+                  Under Review (Analyst Assigned)
+                </option>
                 <option value="Reviewed">Reviewed (Cleared Legitimate)</option>
-                <option value="Escalated">Escalated (Tier 2 Fraud Operations)</option>
+                <option value="Escalated">
+                  Escalated (Tier 2 Fraud Operations)
+                </option>
                 <option value="Closed">Closed (Resolved & Dismissed)</option>
               </select>
             </div>
 
             <div>
               <label className="text-xs font-medium text-charcoal block mb-1">
-                Analyst Notes / Rationale:
+                Analyst notes
               </label>
               <textarea
+                maxLength={2000}
+                aria-label="Analyst notes"
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -339,7 +436,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <div className="flex items-center justify-between pt-2">
               {saveSuccess && (
                 <span className="text-xs text-sage font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Changes saved to PostgreSQL
+                  <CheckCircle2 className="w-4 h-4" /> Review saved
                 </span>
               )}
               {!saveSuccess && <span />}
@@ -350,7 +447,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-white text-xs font-semibold hover:bg-accent-dark transition-colors disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
-                {isSaving ? 'Saving...' : 'Update Investigation Record'}
+                {isSaving ? "Saving..." : "Update Investigation Record"}
               </button>
             </div>
           </div>
@@ -362,14 +459,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <History className="w-3.5 h-3.5 text-accent" />
                 Audit Trail & Historical Actions ({auditEvents.length})
               </h4>
-              <span className="text-[10px] text-taupe font-mono">Immutable Ledger</span>
+              <span className="text-[10px] text-taupe font-mono">
+                Private history
+              </span>
             </div>
 
             {isLoadingAudit ? (
-              <div className="py-4 text-center text-xs text-taupe">Loading audit events...</div>
+              <div className="py-4 text-center text-xs text-taupe">
+                Loading audit events...
+              </div>
             ) : auditEvents.length === 0 ? (
               <p className="text-xs text-taupe italic py-2">
-                No previous audit updates recorded for this record yet. Any updates to status or notes are permanently captured.
+                No previous audit updates recorded for this record yet. Any
+                updates to status or notes are permanently captured.
               </p>
             ) : (
               <div className="relative pl-4 space-y-3 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-taupe/25">
@@ -383,16 +485,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         </span>
                         {evt.previous_status && evt.new_status && (
                           <span className="text-[11px] text-charcoal">
-                            {evt.previous_status} → <span className="font-bold">{evt.new_status}</span>
+                            {evt.previous_status} →{" "}
+                            <span className="font-bold">{evt.new_status}</span>
                           </span>
                         )}
                       </span>
                       <span className="text-[10px] font-mono text-taupe">
-                        {new Date(evt.created_at).toLocaleString('en-IN', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
+                        {new Date(evt.created_at).toLocaleString("en-IN", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
                         })}
                       </span>
                     </div>
@@ -414,4 +517,4 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       </div>
     </div>
   );
-};
+}

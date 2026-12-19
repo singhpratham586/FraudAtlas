@@ -1,6 +1,7 @@
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
 
+
 class SQLQueryItem(BaseModel):
     id: int
     title: str
@@ -10,6 +11,7 @@ class SQLQueryItem(BaseModel):
     expected_interpretation: str
     category: str
     dashboard_link: Optional[str] = None
+
 
 class SQLQueryResult(BaseModel):
     query_id: int
