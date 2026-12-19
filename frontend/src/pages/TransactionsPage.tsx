@@ -24,6 +24,7 @@ export const TransactionsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters & Search
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [search, setSearch] = useState<string>("");
   const [category, setCategory] = useState<string>("all");
   const [riskLevel, setRiskLevel] = useState<string>("all");
@@ -34,38 +35,52 @@ export const TransactionsPage: React.FC = () => {
   // Modal inspection
   const [selectedTxn, setSelectedTxn] = useState<Transaction | null>(null);
 
+  const requestId = React.useRef(0);
   const fetchTransactions = async () => {
+    const current = ++requestId.current;
     setLoading(true);
     setError(null);
     try {
       const res = await api.getTransactions({
         page,
         pageSize: 25,
-        search,
+        search: appliedSearch,
         merchantCategory: category,
         riskLevel,
         reviewStatus,
         sortBy,
         sortOrder,
       });
+      if (current !== requestId.current) return;
       setTransactions(res.transactions);
       setTotal(res.total);
       setTotalPages(res.total_pages);
     } catch (err: any) {
+      if (current !== requestId.current) return;
+      setTransactions([]);
       setError(err.message || "Failed to fetch transactions");
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchTransactions();
-  }, [page, category, riskLevel, reviewStatus, sortBy, sortOrder]);
+  }, [
+    page,
+    category,
+    riskLevel,
+    reviewStatus,
+    sortBy,
+    sortOrder,
+    appliedSearch,
+  ]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (page === 1) fetchTransactions();
-    else setPage(1);
+    if (page === 1 && appliedSearch === search.trim()) fetchTransactions();
+    setAppliedSearch(search.trim());
+    setPage(1);
   };
 
   const handleSort = (column: string) => {
@@ -117,6 +132,11 @@ export const TransactionsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-taupe/20">
         <div>
@@ -155,6 +175,7 @@ export const TransactionsPage: React.FC = () => {
             <Search className="w-4 h-4 absolute left-3 top-3 text-taupe" />
             <input
               type="text"
+              aria-label="Search transactions"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by Transaction ID, Sender ID, Receiver, or City..."
@@ -172,6 +193,7 @@ export const TransactionsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
           {/* Category */}
           <select
+            aria-label="Merchant category"
             value={category}
             onChange={(e) => {
               setCategory(e.target.value);
@@ -193,6 +215,7 @@ export const TransactionsPage: React.FC = () => {
 
           {/* Risk Level */}
           <select
+            aria-label="Transaction risk tier"
             value={riskLevel}
             onChange={(e) => {
               setRiskLevel(e.target.value);
@@ -209,6 +232,7 @@ export const TransactionsPage: React.FC = () => {
 
           {/* Review Status */}
           <select
+            aria-label="Review status filter"
             value={reviewStatus}
             onChange={(e) => {
               setReviewStatus(e.target.value);
@@ -225,12 +249,14 @@ export const TransactionsPage: React.FC = () => {
           </select>
 
           {(search ||
+            appliedSearch ||
             category !== "all" ||
             riskLevel !== "all" ||
             reviewStatus !== "all") && (
             <button
               onClick={() => {
                 setSearch("");
+                setAppliedSearch("");
                 setCategory("all");
                 setRiskLevel("all");
                 setReviewStatus("all");
@@ -254,33 +280,63 @@ export const TransactionsPage: React.FC = () => {
                 <th className="py-3 px-4">Transaction ID</th>
                 <th
                   className="py-3 px-4 cursor-pointer hover:text-text-main"
-                  onClick={() => handleSort("timestamp")}
+                  aria-sort={
+                    sortBy === "timestamp"
+                      ? sortOrder === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
                 >
-                  <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("timestamp")}
+                    className="flex items-center gap-1"
+                  >
                     <span>Timestamp</span>
                     <ArrowUpDown className="w-3 h-3" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-4">Sender</th>
                 <th className="py-3 px-4">Receiver</th>
                 <th
                   className="py-3 px-4 cursor-pointer hover:text-text-main text-right"
-                  onClick={() => handleSort("amount")}
+                  aria-sort={
+                    sortBy === "amount"
+                      ? sortOrder === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
                 >
-                  <div className="flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("amount")}
+                    className="flex items-center justify-end gap-1"
+                  >
                     <span>Amount (INR)</span>
                     <ArrowUpDown className="w-3 h-3" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-4">Merchant Category</th>
                 <th
                   className="py-3 px-4 cursor-pointer hover:text-text-main text-center"
-                  onClick={() => handleSort("ensemble_risk_score")}
+                  aria-sort={
+                    sortBy === "ensemble_risk_score"
+                      ? sortOrder === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
                 >
-                  <div className="flex items-center justify-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("ensemble_risk_score")}
+                    className="flex items-center justify-center gap-1"
+                  >
                     <span>Risk Score</span>
                     <ArrowUpDown className="w-3 h-3" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-4">Signals</th>
                 <th className="py-3 px-4 text-center">Status</th>
@@ -318,7 +374,10 @@ export const TransactionsPage: React.FC = () => {
                       onClick={() => setSelectedTxn(txn)}
                       className="hover:bg-surface-subtle/80 cursor-pointer transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-medium text-text-main">
+                      <td
+                        title={txn.id}
+                        className="py-3 px-4 font-mono font-medium text-text-main"
+                      >
                         {txn.id.slice(0, 16)}...
                       </td>
                       <td className="py-3 px-4 text-taupe font-mono">
@@ -420,14 +479,16 @@ export const TransactionsPage: React.FC = () => {
 
           <div className="flex items-center gap-2">
             <button
+              aria-label="Previous page"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
               className="p-1.5 rounded-lg border border-taupe/30 bg-surface text-charcoal hover:bg-surface-subtle disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-2">Jump Page: {page}</span>
+            <span className="px-2">{page}</span>
             <button
+              aria-label="Next page"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
               className="p-1.5 rounded-lg border border-taupe/30 bg-surface text-charcoal hover:bg-surface-subtle disabled:opacity-40"

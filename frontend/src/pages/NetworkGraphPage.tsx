@@ -45,7 +45,9 @@ export const NetworkGraphPage: React.FC = () => {
   // Modal State for inspecting transactions
   const [inspectTxn, setInspectTxn] = useState<Transaction | null>(null);
 
+  const requestId = React.useRef(0);
   const fetchGraph = async () => {
+    const current = ++requestId.current;
     setLoading(true);
     setError(null);
     try {
@@ -55,15 +57,20 @@ export const NetworkGraphPage: React.FC = () => {
         min_amount: minAmount,
         focus_mules: focusMules,
       });
+      if (current !== requestId.current) return;
       setData(res);
       // Auto-select first mule node if available
       const mule = res.nodes.find((n) => n.is_mule_suspect);
       setSelectedNode(mule || res.nodes[0] || null);
       setSelectedEdge(null);
     } catch (err: any) {
+      if (current !== requestId.current) return;
+      setData(null);
+      setSelectedNode(null);
+      setSelectedEdge(null);
       setError(err.message || "Failed to construct transaction network.");
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   };
 
@@ -143,6 +150,11 @@ export const NetworkGraphPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-taupe/20">
         <div>
@@ -176,6 +188,7 @@ export const NetworkGraphPage: React.FC = () => {
           {/* Risk Level Filter */}
           <div className="flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-xl border border-taupe/20 text-xs shadow-soft">
             <select
+              aria-label="Network risk tier"
               value={riskLevel}
               onChange={(e) => setRiskLevel(e.target.value)}
               className="bg-transparent text-charcoal font-medium focus:outline-none cursor-pointer"
@@ -202,6 +215,7 @@ export const NetworkGraphPage: React.FC = () => {
           <div className="flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-xl border border-taupe/20 text-xs shadow-soft text-charcoal">
             <span className="text-taupe">Limit:</span>
             <select
+              aria-label="Connection limit"
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
               className="bg-transparent font-mono font-medium focus:outline-none cursor-pointer"

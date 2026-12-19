@@ -57,7 +57,10 @@ export const WhatIfPlaygroundPage: React.FC = () => {
       });
       if (id === latest.current) setResult(res);
     } catch (err: any) {
-      if (id === latest.current) setError(err.message || "Simulation failed.");
+      if (id === latest.current) {
+        setResult(null);
+        setError(err.message || "Simulation failed.");
+      }
     } finally {
       if (id === latest.current) setLoading(false);
     }
@@ -115,6 +118,16 @@ export const WhatIfPlaygroundPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
+      {loading && (
+        <p role="status" className="text-xs text-taupe">
+          Calculating scenario…
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-taupe/20">
         <div>
@@ -178,6 +191,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               min="100"
               max="100000"
               step="500"
+              aria-label="Amount in rupees"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
               className="w-full accent-accent cursor-pointer"
@@ -204,6 +218,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               min="10"
               max="3600"
               step="30"
+              aria-label="Seconds since last payment"
               value={deltaSec}
               onChange={(e) => setDeltaSec(Number(e.target.value))}
               className="w-full accent-accent cursor-pointer"
@@ -230,6 +245,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               min="1"
               max="15"
               step="1"
+              aria-label="Hourly transaction count"
               value={rollingCount}
               onChange={(e) => setRollingCount(Number(e.target.value))}
               className="w-full accent-accent cursor-pointer"
@@ -242,6 +258,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
               Merchant Category
             </label>
             <select
+              aria-label="Merchant category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full text-xs p-2 rounded-xl bg-background border border-taupe/25 text-text-main focus:outline-none focus:border-accent"
@@ -294,6 +311,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                 </label>
                 <input
                   type="number"
+                  min="1"
+                  max="100000000"
+                  aria-label="Historical mean"
                   value={userMean}
                   onChange={(e) => setUserMean(Number(e.target.value))}
                   className="w-full p-2 text-xs font-mono rounded-lg bg-background border border-taupe/20 text-text-main"
@@ -305,6 +325,9 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                 </label>
                 <input
                   type="number"
+                  min="1"
+                  max="100000000"
+                  aria-label="Standard deviation"
                   value={userStd}
                   onChange={(e) => setUserStd(Number(e.target.value))}
                   className="w-full p-2 text-xs font-mono rounded-lg bg-background border border-taupe/20 text-text-main"
@@ -325,7 +348,7 @@ export const WhatIfPlaygroundPage: React.FC = () => {
                     MODEL SIMULATION OUTPUT
                   </span>
                   <h3 className="font-bold text-xl text-text-main mt-1">
-                    Calibrated Ensemble Risk Score
+                    Ensemble risk score
                   </h3>
                   <p className="text-xs text-taupe">{result.explanation}</p>
                 </div>

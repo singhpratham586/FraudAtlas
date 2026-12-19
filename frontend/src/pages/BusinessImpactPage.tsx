@@ -54,8 +54,10 @@ export const BusinessImpactPage: React.FC = () => {
       });
       if (id === latest.current) setSimData(res);
     } catch (err: any) {
-      if (id === latest.current)
+      if (id === latest.current) {
+        setSimData(null);
         setError(err.message || "Simulation execution failed");
+      }
     } finally {
       if (id === latest.current) setLoading(false);
     }
@@ -75,6 +77,16 @@ export const BusinessImpactPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      )}
+      {loading && (
+        <p role="status" className="text-xs text-taupe">
+          Calculating scenario…
+        </p>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-taupe/20">
         <div>
@@ -92,7 +104,17 @@ export const BusinessImpactPage: React.FC = () => {
 
         <div className="flex items-center gap-2 bg-surface px-3 py-1.5 rounded-lg border border-taupe/20 text-xs text-taupe font-mono">
           <Calculator className="w-4 h-4 text-accent" />
-          <span>Economic Decision Engine</span>
+          <select
+            aria-label="Scoring model"
+            className="bg-surface text-text-main"
+            value={selectedModel}
+            onChange={(event) => setSelectedModel(event.target.value)}
+          >
+            <option value="ensemble">Ensemble</option>
+            <option value="iqr">IQR</option>
+            <option value="iforest">Isolation Forest</option>
+            <option value="timeseries">Time series</option>
+          </select>
         </div>
       </div>
 
@@ -101,10 +123,10 @@ export const BusinessImpactPage: React.FC = () => {
         <div className="flex items-center justify-between pb-3 border-b border-taupe/15">
           <h3 className="font-bold text-sm text-text-main flex items-center gap-2">
             <Sliders className="w-4 h-4 text-accent" />
-            Hypothetical Operational & Financial Assumptions
+            Simulation assumptions
           </h3>
           <span className="text-[11px] font-mono text-taupe">
-            Interactive Parameters
+            Synthetic data
           </span>
         </div>
 
@@ -122,6 +144,7 @@ export const BusinessImpactPage: React.FC = () => {
               min="100"
               max="1500"
               step="50"
+              aria-label="Cost per investigation"
               value={costPerInvestigation}
               onChange={(e) =>
                 setCostPerInvestigation(parseFloat(e.target.value))
@@ -146,6 +169,7 @@ export const BusinessImpactPage: React.FC = () => {
               min="40"
               max="100"
               step="5"
+              aria-label="Loss recovery rate"
               value={lossRecoveryRate}
               onChange={(e) => setLossRecoveryRate(parseFloat(e.target.value))}
               className="w-full accent-accent cursor-pointer"
@@ -168,6 +192,7 @@ export const BusinessImpactPage: React.FC = () => {
               min="1.0"
               max="2.5"
               step="0.1"
+              aria-label="Missed fraud multiplier"
               value={unmitigatedMultiplier}
               onChange={(e) =>
                 setUnmitigatedMultiplier(parseFloat(e.target.value))
@@ -192,6 +217,7 @@ export const BusinessImpactPage: React.FC = () => {
               min="20"
               max="90"
               step="5"
+              aria-label="Risk alert threshold"
               value={riskThreshold}
               onChange={(e) => setRiskThreshold(parseFloat(e.target.value))}
               className="w-full accent-accent cursor-pointer"
